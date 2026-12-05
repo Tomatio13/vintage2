@@ -90,6 +90,8 @@ Drop tasks in. Agents update cards, add subtasks, and close tickets alongside yo
 | 04  | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/icons/theme-dark.svg"><img src="assets/brand/icons/theme.svg" height="20" alt=""></picture> **Themes**              | Vintage · Graphite · Ocean · Grove · Iris · Ember — independent light/dark palettes, T3 theme import, and custom workspace backgrounds.                                                                                                                                           |
 | 05  | **ACP Agents**                                                                                                                                                                                 | Native Agent Client Protocol chat panes right beside your terminals — bundled Codex & Claude Code adapters, Antigravity / Gemini, OpenCode Go, Z.ai, and Muse Code, with `$` skills, `/` slash commands, `@` file mentions, image paste/preview, and sandboxed HTML/SVG previews. |
 
+On Linux, **New Rex** runs shells and agents in a persistent terminal you can reopen in VINTAGE or continue from an iPhone or iPad. [Set up Rex terminals](docs/FEATURES.md#rex-terminals-linux).
+
 ### Continue a conversation with another agent
 
 Open **New ACP** and switch providers from the model picker. Your next message carries relevant earlier turns, so Claude Code can review a plan drafted by Codex in the same pane. Run `/relay` to continue the conversation independently in a new Space. You can also add selected Review lines or a saved Sessions excerpt to your draft.

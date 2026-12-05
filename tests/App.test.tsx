@@ -551,29 +551,27 @@ describe("VINTAGE workspace shell", () => {
 
     fireEvent.click(firstTerminal);
     const paneId = firstTerminal.getAttribute("data-pane-id");
-    const attention = await screen.findByRole("button", { name: "HIGH Terminal 1: Failed" });
-    expect(screen.getByText("Attention")).toBeInTheDocument();
-    expect(screen.getByText("workspace · Space 1")).toBeInTheDocument();
-    expect(screen.getAllByText("Source: SHELL")).toHaveLength(2);
-    expect(
-      screen.getByRole("status", { name: "HIGH attention from Terminal 1" }),
-    ).toBeInTheDocument();
+    const toast = await screen.findByRole("status", { name: "HIGH attention from Terminal 1" });
+    expect(screen.queryByText("Attention", { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("1 items need attention")).toBeInTheDocument();
+    expect(toast).toHaveTextContent("workspace · Space 1 · Terminal 1");
+    expect(toast).toHaveTextContent("Source: SHELL");
+
     fireEvent.click(firstTerminal);
     expect(screen.getAllByRole("status", { name: "HIGH attention from Terminal 1" })).toHaveLength(
       1,
     );
 
-    fireEvent.click(attention);
-    expect(tabs[0]).toHaveAttribute("data-active", "true");
-    expect(tabs[1]).toHaveAttribute("data-active", "false");
-
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss Terminal 1 attention" }));
+    fireEvent.click(within(toast).getByRole("button", { name: "Dismiss" }));
     expect(dismissTerminalAttention).toHaveBeenCalledWith(paneId);
     fireEvent.click(screen.getByTestId(`resolve-Terminal 1-${paneId}`));
     fireEvent.click(screen.getByText(/Attention history/));
-    expect(
-      await screen.findByRole("button", { name: "HIGH Terminal 1: Failed (dismissed)" }),
-    ).toBeInTheDocument();
+    const history = await screen.findByRole("button", {
+      name: "HIGH Terminal 1: Failed (dismissed)",
+    });
+    fireEvent.click(history);
+    expect(tabs[0]).toHaveAttribute("data-active", "true");
+    expect(tabs[1]).toHaveAttribute("data-active", "false");
 
     fireEvent.click(closeTerminal);
     await waitFor(() => expect(firstTerminal).not.toBeInTheDocument());

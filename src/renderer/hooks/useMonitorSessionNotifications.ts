@@ -20,11 +20,12 @@ export function useMonitorSessionNotifications(
   states: Record<string, TerminalAttentionState>,
   desktopNotifications: boolean,
   enabled = true,
+  rexReportingPids: readonly number[] = [],
 ) {
   const tracker = useRef(new MonitorSessionTransitions());
   const [notices, setNotices] = useState<MonitorSessionNotice[]>([]);
-  const current = useRef({ states, desktopNotifications, snapshot, enabled });
-  current.current = { states, desktopNotifications, snapshot, enabled };
+  const current = useRef({ states, desktopNotifications, snapshot, enabled, rexReportingPids });
+  current.current = { states, desktopNotifications, snapshot, enabled, rexReportingPids };
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -44,7 +45,12 @@ export function useMonitorSessionNotifications(
         const settings = bridge?.getAttentionSettings
           ? await bridge.getAttentionSettings().catch(() => DEFAULT_ATTENTION_SETTINGS)
           : DEFAULT_ATTENTION_SETTINGS;
-        if (!mounted.current || !current.current.enabled || current.current.snapshot !== snapshot)
+        if (
+          !mounted.current ||
+          !current.current.enabled ||
+          current.current.snapshot !== snapshot ||
+          current.current.rexReportingPids.includes(session.pid)
+        )
           return;
         const mode = sessionNotificationMode(
           session,

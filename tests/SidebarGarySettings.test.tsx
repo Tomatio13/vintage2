@@ -26,7 +26,6 @@ it("toggles Gary through Appearance, removes its space and restores the saved pr
         onSelectWorkspace={noop}
         onSelectTab={noop}
         onSelectAttention={noop}
-        onDismissAttention={noop}
         onOpenSettings={noop}
       />
     </>,

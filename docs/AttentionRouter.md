@@ -762,23 +762,7 @@ API Server
 
 ## Sidebar
 
-```text
-ATTENTION
-
-◉ terraform
-  Waiting for input
-
-✕ pytest
-  Test failed
-
-⚠ backend
-  Warning detected
-
-✓ docker
-  Build completed
-```
-
-Attention Level順に並べる。
+LocalとProjectsの各行に、対応が必要な端末の件数を表示する。Attention Historyはプロジェクト一覧の下に表示する。
 
 ---
 
@@ -820,9 +804,9 @@ OS Notification
 
 CRITICAL専用の色・Octagon iconを使ったアプリ内Toastを表示し、DismissまたはOpen terminalまで表示を維持する。OS通知もプラットフォームのcritical urgency / timeout設定を使って目立たせる。
 
-HIGHのToastは8秒で自動的に閉じる。ToastとSidebarは判定元、Jev confidence / modelを表示し、LOW / MEDIUM / HIGH / CRITICALは色・ラベル・アイコンを組み合わせて区別する。ToastのOpen terminal、Sidebar項目、OS通知クリックはいずれも対象Workspace / Tab / Paneを選択する。
+HIGHのToastは8秒で自動的に閉じる。Toastは判定元、Jev confidence / modelを表示し、LOW / MEDIUM / HIGH / CRITICALは色・ラベル・アイコンを組み合わせて区別する。ToastのOpen terminal、Attention Historyの項目、OS通知クリックはいずれも対象Workspace / Tab / Paneを選択する。
 
-Attentionは実入力によるacknowledge、解決、または手動Dismissで現在一覧から外れ、SidebarのAttention Historyに結果と時刻を残す。DismissはAttention状態をクリアするだけで、実行中コマンドやPTYを停止しない。履歴はアプリの実行中だけ保持し、直近100件まで表示する。現在一覧と履歴一覧は↑ / ↓で循環移動し、Home / Endで先頭・末尾へ移動できる。
+Attentionは実入力によるacknowledge、解決、または手動Dismissで件数バッジから外れ、SidebarのAttention Historyに結果と時刻を残す。DismissはAttention状態をクリアするだけで、実行中コマンドやPTYを停止しない。履歴はアプリの実行中だけ保持し、直近100件まで表示する。履歴一覧は↑ / ↓で循環移動し、Home / Endで先頭・末尾へ移動できる。
 
 UIイベントIDとMain processの重複キーで同一Attentionの重複通知を抑止し、通知は毎秒2件・毎分30件を上限とする。
 

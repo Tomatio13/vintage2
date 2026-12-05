@@ -49,6 +49,7 @@ import { UpdateManager } from "./updateManager.js";
 import { restartApp } from "./restartApp.js";
 import { registerAcpIpc } from "./acpManager.js";
 import { AcpSettingsManager } from "./acpSettings.js";
+import { registerRexIpc } from "./rexManager.js";
 import { monitorTerminalsForOwner, registerTerminalIpc } from "./terminalManager.js";
 import { createRendererNavigationGuard, resolveDevServerUrl } from "./windowNavigation.js";
 import {
@@ -372,8 +373,16 @@ function resolveSenderWindow(event: Electron.IpcMainInvokeEvent): BrowserWindow 
 
 function parseAttentionNotification(raw: unknown): AttentionNotification {
   if (!raw || typeof raw !== "object") throw new TypeError("Notification is required");
-  const { title, body, dedupeKey, attentionLevel, targetPaneId, targetMonitorSessionId, force } =
-    raw as Partial<AttentionNotification>;
+  const {
+    title,
+    body,
+    dedupeKey,
+    attentionLevel,
+    targetPaneId,
+    targetMonitorSessionId,
+    targetRex,
+    force,
+  } = raw as Partial<AttentionNotification>;
   if (typeof title !== "string" || !title.trim() || title.length > 120) {
     throw new TypeError("Notification title must be 1-120 characters");
   }
@@ -393,7 +402,16 @@ function parseAttentionNotification(raw: unknown): AttentionNotification {
   }
   const validTarget = (value: unknown, max: number) =>
     typeof value === "string" && value.length > 0 && value.length <= max;
-  if (targetMonitorSessionId !== undefined) {
+  if (targetRex !== undefined) {
+    if (
+      !targetRex ||
+      !validTarget(targetRex.rexRunId, 120) ||
+      !validTarget(targetRex.workspaceId, 120) ||
+      targetPaneId !== undefined ||
+      targetMonitorSessionId !== undefined
+    )
+      throw new TypeError("A single valid Rex notification target is required");
+  } else if (targetMonitorSessionId !== undefined) {
     if (!validTarget(targetMonitorSessionId, 500) || targetPaneId !== undefined)
       throw new TypeError("A single valid notification target is required");
   } else if (!validTarget(targetPaneId, 120)) {
@@ -407,9 +425,11 @@ function parseAttentionNotification(raw: unknown): AttentionNotification {
     body: body.trim(),
     dedupeKey,
     attentionLevel,
-    ...(targetMonitorSessionId !== undefined
-      ? { targetMonitorSessionId }
-      : { targetPaneId: targetPaneId! }),
+    ...(targetRex !== undefined
+      ? { targetRex: { rexRunId: targetRex.rexRunId, workspaceId: targetRex.workspaceId } }
+      : targetMonitorSessionId !== undefined
+        ? { targetMonitorSessionId }
+        : { targetPaneId: targetPaneId! }),
     ...(force ? { force: true } : {}),
   };
 }
@@ -501,9 +521,10 @@ function registerDesktopIpc(
       window.focus();
       window.webContents.send(
         DesktopChannels.attentionNotificationClicked,
-        payload.targetMonitorSessionId !== undefined
-          ? { monitorSessionId: payload.targetMonitorSessionId }
-          : payload.targetPaneId,
+        payload.targetRex ??
+          (payload.targetMonitorSessionId !== undefined
+            ? { monitorSessionId: payload.targetMonitorSessionId }
+            : payload.targetPaneId),
       );
     });
     notification.show();
@@ -1045,7 +1066,15 @@ app.whenReady().then(async () => {
     attentionSettings,
     (event) => resolveSenderWindow(event),
   );
-  app.on("before-quit", () => workspaceState.flush());
+  const disposeRex = registerRexIpc(
+    app.getPath("userData"),
+    registeredWorkspace,
+    resolveSenderWindow,
+  );
+  app.on("before-quit", () => {
+    disposeRex();
+    workspaceState.flush();
+  });
   configureBrowserSession();
   configureLocalBrowserSession();
   _mainWindow = await createMainWindow();

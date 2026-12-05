@@ -99,7 +99,6 @@ describe("agent status icons in the Sidebar", () => {
         onSelectWorkspace={() => {}}
         onSelectTab={() => {}}
         onSelectAttention={() => {}}
-        onDismissAttention={() => {}}
         onOpenSettings={() => {}}
       />,
     );
@@ -128,7 +127,6 @@ describe("agent status icons in the Sidebar", () => {
         onSelectWorkspace={() => {}}
         onSelectTab={() => {}}
         onSelectAttention={() => {}}
-        onDismissAttention={() => {}}
         onOpenSettings={() => {}}
       />,
     );

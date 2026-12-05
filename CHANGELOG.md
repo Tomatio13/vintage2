@@ -1,5 +1,23 @@
 # VINTAGE Changelog
 
+## [0.2.56] - 2026-12-05
+
+### Added
+
+- **New Rex** opens persistent Linux terminals for a shell, Claude Code, Codex, Antigravity (`agy`), or OpenCode (`opencode2`). Reopen a terminal in VINTAGE or connect to the same session from the Rex app on iPhone or iPad.
+- Choose whether to stop a Rex terminal or keep it running when closing a Space or pane. New Rex verifies the `rex-attach` helper before starting a process.
+
+### Changed
+
+- Keep Local and Projects in place when an Attention alert appears. Workspace rows show active counts, and Attention history appears below Projects.
+
+### Fixed
+
+- Apply VINTAGE's theme and workspace wallpaper inside Rex terminal panes.
+- Declare ALSA, CUPS, and GBM runtime libraries in the Linux `.deb`, including the package names used by Ubuntu 24.04.
+
+**Full Changelog:** [v0.2.55...v0.2.56](https://github.com/Tomatio13/vintage2/compare/v0.2.55...v0.2.56)
+
 ## [0.2.55] - 2026-11-26
 
 ### Added

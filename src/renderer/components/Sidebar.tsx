@@ -11,6 +11,7 @@ import {
   Plus,
   RefreshCw,
   Settings,
+  SquareTerminal,
   TriangleAlert,
   X,
 } from "lucide-react";
@@ -40,6 +41,7 @@ export interface SidebarWorkspace {
 
 export interface SidebarAttentionItem {
   paneId: string;
+  rexRunId?: string;
   sessionId: string;
   paneTitle: string;
   tabId: string;
@@ -47,7 +49,7 @@ export interface SidebarAttentionItem {
   workspaceId: string;
   workspaceName: string;
   status: TerminalAttentionStatus;
-  source: TerminalAttentionState["source"];
+  source: TerminalAttentionState["source"] | "rex";
   attentionLevel: 1 | 2 | 3 | 4;
   reason?: TerminalAttentionReason;
   durationMs?: number;
@@ -131,15 +133,16 @@ export function Sidebar({
   activeWorkspaceId,
   onOpenWorkspace,
   onNewSpace,
+  onNewRex,
   onNewAcp = () => {},
   canCreateSpace = true,
+  canCreateRex = false,
   canCreateAcp = canCreateSpace,
   onLocateWorkspace = () => {},
   onRemoveWorkspace = () => {},
   onSelectWorkspace,
   onSelectTab,
   onSelectAttention,
-  onDismissAttention,
   onOpenSettings,
 }: {
   workspaces: SidebarWorkspace[];
@@ -151,15 +154,16 @@ export function Sidebar({
   activeWorkspaceId: string | null;
   onOpenWorkspace(): void;
   onNewSpace(): void;
+  onNewRex?(): void;
   onNewAcp?(): void;
   canCreateSpace?: boolean;
+  canCreateRex?: boolean;
   canCreateAcp?: boolean;
   onLocateWorkspace?(workspaceId: string): void;
   onRemoveWorkspace?(workspaceId: string): void;
   onSelectWorkspace(workspaceId: string): void;
   onSelectTab(workspaceId: string, tabId: string): void;
   onSelectAttention(item: SidebarAttentionItem): void;
-  onDismissAttention(item: SidebarAttentionItem): void;
   onOpenSettings(): void;
 }) {
   const showGary = useUiStore((state) => state.sidebarGaryEnabled !== false);
@@ -429,6 +433,17 @@ export function Sidebar({
           <Plus aria-hidden="true" className="size-4 text-foreground" />
           New space
         </Button>
+        {onNewRex && (
+          <Button
+            className="w-full justify-start"
+            variant="ghost"
+            disabled={!canCreateRex}
+            onClick={onNewRex}
+          >
+            <SquareTerminal aria-hidden="true" className="size-4 text-foreground" />
+            New Rex
+          </Button>
+        )}
         <Button
           className="w-full justify-start"
           variant="ghost"
@@ -444,119 +459,6 @@ export function Sidebar({
         </Button>
       </div>
 
-      {attentionItems.length > 0 && (
-        <section className="shrink-0 border-b border-border px-2 pb-2 pt-3">
-          <div className="flex items-center justify-between px-1 pb-1.5">
-            <span className="text-ui-sm font-medium text-foreground-subtle">Attention</span>
-            <span className="rounded-full bg-destructive/15 px-1.5 font-mono text-ui-xs text-destructive">
-              {attentionItems.length}
-            </span>
-          </div>
-          <div className="max-h-52 space-y-1 overflow-y-auto" data-attention-list>
-            {attentionItems.map((item) => {
-              const label = attentionLabel(item);
-              const level = attentionLevelLabel(item.attentionLevel);
-              const confidence =
-                item.source === "jev" && item.judgmentConfidence !== undefined
-                  ? ` · ${Math.round(item.judgmentConfidence * 100)}% confidence`
-                  : "";
-              return (
-                <div className="group flex items-stretch gap-1" key={item.paneId}>
-                  <button
-                    aria-label={`${level} ${item.paneTitle}: ${label}`}
-                    className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-2 text-left hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-                    data-attention-item
-                    onClick={() => onSelectAttention(item)}
-                    onKeyDown={focusAttentionByKey}
-                  >
-                    <span
-                      className={`mt-0.5 flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-ui-xs font-semibold ${attentionLevelClass(item.attentionLevel)}`}
-                    >
-                      <AttentionLevelIcon level={item.attentionLevel} />
-                      {level}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-ui-sm font-medium text-foreground">
-                          {item.paneTitle}
-                        </span>
-                        <time
-                          className="shrink-0 font-mono text-ui-xs text-foreground-subtlest"
-                          dateTime={new Date(item.lastActivityAt).toISOString()}
-                        >
-                          {relativeTime(item.lastActivityAt)}
-                        </time>
-                      </span>
-                      <span className="block text-ui-xs text-foreground-subtle">{label}</span>
-                      <span className="block truncate text-ui-xs text-foreground-subtlest">
-                        {item.workspaceName} · {item.tabTitle}
-                      </span>
-                      <span className="block truncate text-ui-xs text-foreground-subtlest">
-                        Source: {item.source.toUpperCase()}
-                        {confidence}
-                        {item.judgmentModel ? ` · ${item.judgmentModel}` : ""}
-                      </span>
-                    </span>
-                  </button>
-                  <button
-                    aria-label={`Dismiss ${item.paneTitle} attention`}
-                    className="grid w-8 shrink-0 place-items-center rounded-md text-foreground opacity-60 hover:bg-hover hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-                    title="Dismiss attention"
-                    onClick={() => onDismissAttention(item)}
-                  >
-                    <X aria-hidden="true" className="size-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {attentionHistory.length > 0 && (
-        <details className="shrink-0 border-b border-border px-3 py-2">
-          <summary className="cursor-pointer list-none text-ui-sm font-medium text-foreground-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-            Attention history · {attentionHistory.length}
-          </summary>
-          <div className="mt-2 max-h-44 space-y-1 overflow-y-auto" data-attention-list>
-            {attentionHistory.map((item) => (
-              <button
-                aria-label={`${attentionLevelLabel(item.attentionLevel)} ${item.paneTitle}: ${attentionLabel(item)} (${item.outcome})`}
-                className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-left hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-                data-attention-item
-                key={item.id}
-                onClick={() => onSelectAttention(item)}
-                onKeyDown={focusAttentionByKey}
-              >
-                <span
-                  className={`mt-0.5 flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-ui-xs font-semibold ${attentionLevelClass(item.attentionLevel)}`}
-                >
-                  <AttentionLevelIcon level={item.attentionLevel} />
-                  {attentionLevelLabel(item.attentionLevel)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-ui-sm font-medium text-foreground">
-                    {item.paneTitle} · {attentionLabel(item)}
-                  </span>
-                  <span className="block text-ui-xs text-foreground-subtlest">
-                    {item.outcome} · {item.source.toUpperCase()}
-                    {item.judgmentConfidence === undefined
-                      ? ""
-                      : ` · ${Math.round(item.judgmentConfidence * 100)}% confidence`}
-                  </span>
-                  <time
-                    className="block text-ui-xs text-foreground-subtlest"
-                    dateTime={new Date(item.completedAt ?? item.lastActivityAt).toISOString()}
-                  >
-                    {relativeTime(item.completedAt ?? item.lastActivityAt)}
-                  </time>
-                </span>
-              </button>
-            ))}
-          </div>
-        </details>
-      )}
-
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {localWorkspaces.length > 0 && (
           <>
@@ -569,6 +471,49 @@ export function Sidebar({
           <p className="px-1 py-2 text-ui-base text-foreground-subtle">No open projects.</p>
         ) : (
           projectWorkspaces.map(renderWorkspace)
+        )}
+        {attentionHistory.length > 0 && (
+          <details className="mt-4 border-t border-border px-1 py-2">
+            <summary className="cursor-pointer list-none text-ui-sm font-medium text-foreground-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+              Attention history · {attentionHistory.length}
+            </summary>
+            <div className="mt-2 max-h-44 space-y-1 overflow-y-auto" data-attention-list>
+              {attentionHistory.map((item) => (
+                <button
+                  aria-label={`${attentionLevelLabel(item.attentionLevel)} ${item.paneTitle}: ${attentionLabel(item)} (${item.outcome})`}
+                  className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-left hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                  data-attention-item
+                  key={item.id}
+                  onClick={() => onSelectAttention(item)}
+                  onKeyDown={focusAttentionByKey}
+                >
+                  <span
+                    className={`mt-0.5 flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-ui-xs font-semibold ${attentionLevelClass(item.attentionLevel)}`}
+                  >
+                    <AttentionLevelIcon level={item.attentionLevel} />
+                    {attentionLevelLabel(item.attentionLevel)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-ui-sm font-medium text-foreground">
+                      {item.paneTitle} · {attentionLabel(item)}
+                    </span>
+                    <span className="block text-ui-xs text-foreground-subtlest">
+                      {item.outcome} · {item.source.toUpperCase()}
+                      {item.judgmentConfidence === undefined
+                        ? ""
+                        : ` · ${Math.round(item.judgmentConfidence * 100)}% confidence`}
+                    </span>
+                    <time
+                      className="block text-ui-xs text-foreground-subtlest"
+                      dateTime={new Date(item.completedAt ?? item.lastActivityAt).toISOString()}
+                    >
+                      {relativeTime(item.completedAt ?? item.lastActivityAt)}
+                    </time>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </details>
         )}
       </div>
       {updateNotice && (

@@ -28,15 +28,16 @@ const attentionItem = (
   lastActivityAt: Date.now(),
 });
 
-function renderSidebar(attentionItems: SidebarAttentionItem[]) {
+function renderSidebar(
+  attentionItems: SidebarAttentionItem[],
+  history: SidebarAttentionHistoryItem[],
+) {
   const onSelectAttention = vi.fn();
-  const onDismissAttention = vi.fn();
-  const history: SidebarAttentionHistoryItem[] = [
-    { ...attentionItem("history", 4), id: "history-1", outcome: "resolved" },
-  ];
   render(
     <Sidebar
-      workspaces={[]}
+      workspaces={[
+        { id: "workspace-1", name: "workspace", kind: "project", tabs: [], activeTabId: "" },
+      ]}
       attentionItems={attentionItems}
       attentionHistory={history}
       activeWorkspaceId={null}
@@ -45,11 +46,10 @@ function renderSidebar(attentionItems: SidebarAttentionItem[]) {
       onSelectWorkspace={() => {}}
       onSelectTab={() => {}}
       onSelectAttention={onSelectAttention}
-      onDismissAttention={onDismissAttention}
       onOpenSettings={() => {}}
     />,
   );
-  return { onSelectAttention, onDismissAttention, history };
+  return onSelectAttention;
 }
 
 describe("Attention UI", () => {
@@ -83,7 +83,6 @@ describe("Attention UI", () => {
       onRemoveWorkspace,
       onSelectTab: () => {},
       onSelectAttention: () => {},
-      onDismissAttention: () => {},
       onOpenSettings: () => {},
     };
     const { rerender } = render(<Sidebar {...props} activeWorkspaceId="home" />);
@@ -143,7 +142,6 @@ describe("Attention UI", () => {
         onSelectWorkspace={() => {}}
         onSelectTab={() => {}}
         onSelectAttention={() => {}}
-        onDismissAttention={() => {}}
         onOpenSettings={() => {}}
       />,
     );
@@ -164,46 +162,44 @@ describe("Attention UI", () => {
     ).toBeInTheDocument();
   });
 
-  it("distinguishes all severity levels and exposes source confidence", () => {
-    renderSidebar([
-      attentionItem("1", 1),
-      attentionItem("2", 2),
-      attentionItem("3", 3),
-      attentionItem("4", 4),
-    ]);
+  it("shows active attention in the project row and keeps history below Projects", () => {
+    const history: SidebarAttentionHistoryItem = {
+      ...attentionItem("history", 4),
+      id: "history-1",
+      outcome: "resolved",
+    };
+    renderSidebar([attentionItem("live", 3)], [history]);
 
-    for (const level of ["LOW", "MEDIUM", "HIGH", "CRITICAL"]) {
-      expect(screen.getAllByText(level, { selector: "span" })).toHaveLength(
-        level === "CRITICAL" ? 2 : 1,
-      );
-    }
-    expect(screen.getAllByText("Source: JEV · 92% confidence · system-one")).toHaveLength(4);
-    expect(screen.getByText(/Attention history · 1/)).toBeInTheDocument();
+    expect(screen.getByLabelText("1 items need attention")).toBeInTheDocument();
+    expect(screen.queryByText("Attention", { exact: true })).not.toBeInTheDocument();
+    const summary = screen.getByText("Attention history · 1");
+    const project = screen.getByText("workspace", { exact: true });
+    expect(
+      project.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(summary);
     expect(
       screen.getByRole("button", { name: "CRITICAL Terminal history: Failed (resolved)" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "LOW Terminal 1: Failed" }).children[0]).toHaveClass(
-      "text-foreground",
-    );
-    expect(
-      screen.getByRole("button", { name: "MEDIUM Terminal 2: Failed" }).children[0],
-    ).toHaveClass("text-foreground");
+    ).toHaveTextContent("resolved · JEV · 92% confidence");
   });
 
-  it("supports arrow-key attention navigation, selection, and dismissal", () => {
-    const items = [attentionItem("first", 3), attentionItem("second", 4)];
-    const { onSelectAttention, onDismissAttention } = renderSidebar(items);
-    const first = screen.getByRole("button", { name: "HIGH Terminal first: Failed" });
-    const second = screen.getByRole("button", { name: "CRITICAL Terminal second: Failed" });
+  it("supports arrow-key navigation and selection in attention history", () => {
+    const history: SidebarAttentionHistoryItem[] = [
+      { ...attentionItem("first", 3), id: "first", outcome: "resolved" },
+      { ...attentionItem("second", 4), id: "second", outcome: "dismissed" },
+    ];
+    const onSelectAttention = renderSidebar([], history);
+    fireEvent.click(screen.getByText("Attention history · 2"));
+    const first = screen.getByRole("button", { name: "HIGH Terminal first: Failed (resolved)" });
+    const second = screen.getByRole("button", {
+      name: "CRITICAL Terminal second: Failed (dismissed)",
+    });
 
     first.focus();
     fireEvent.keyDown(first, { key: "ArrowDown" });
     expect(second).toHaveFocus();
     fireEvent.click(second);
-    expect(onSelectAttention).toHaveBeenCalledWith(items[1]);
-
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss Terminal second attention" }));
-    expect(onDismissAttention).toHaveBeenCalledWith(items[1]);
+    expect(onSelectAttention).toHaveBeenCalledWith(history[1]);
   });
 
   it("keeps critical attention persistent, prominent, and actionable", () => {

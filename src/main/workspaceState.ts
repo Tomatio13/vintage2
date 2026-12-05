@@ -51,6 +51,9 @@ function parsePane(value: unknown): WorkspacePaneSnapshot {
   const id = requiredString(value.id, "Pane id", 120);
   const title = requiredString(value.title, "Pane title", 255);
   if (value.kind === "terminal") return { id, title, kind: "terminal" };
+  if (value.kind === "rex") {
+    return { id, title, kind: "rex", runId: requiredString(value.runId, "Rex run id", 120) };
+  }
   if (value.kind === "acp") {
     const profileId =
       value.profileId === undefined

@@ -10,17 +10,17 @@ Screenshots show the current Electron development build using a sample workspace
 
 The VINTAGE window is organized into three work areas:
 
-- **Sidebar**: Workspace navigation, Spaces, and the Attention list for terminals that need a response.
+- **Sidebar**: Workspace and Space navigation, with Attention counts on workspace rows and Attention history below Projects.
 - **Center**: Space tabs and terminal panes. Split a Space horizontally or vertically to work in multiple shells at once.
 - **Right pane**: Switch between Files, Review, Notes, Board, Monitor, Sessions, and Browser without replacing the active terminal layout.
 
-![VINTAGE showing the Attention list, terminal panes, and Files pane](../assets/readme/vintage-background-attention.png)
+![Earlier VINTAGE layout showing an Attention notification, terminal panes, and the Files pane](../assets/readme/vintage-background-attention.png)
 
 _Sample workspace with an Attention notification from another Space and the Files pane._
 
 ### Return to a background terminal
 
-Select an Attention item to open its workspace, Space, and terminal. The Review pane can stay open while you inspect the change that prompted the notification.
+Select **Open terminal** on an Attention toast to open its workspace, Space, and terminal. The Review pane can stay open while you inspect the change that prompted the notification.
 
 ![Returning to the Checks terminal from an Attention notification](../assets/readme/vintage-attention-routing.png)
 
@@ -36,11 +36,27 @@ _The Checks terminal after selecting Open terminal in the Attention notification
 - Choose zsh, bash, fish, or the operating system’s default shell. Selecting terminal output with the mouse copies it to the clipboard.
 - Press the find shortcut (`Ctrl+F` by default, `⌘F` on macOS) to search terminal scrollback; `Enter` and `Shift+Enter` move between matches. The shortcut can be reassigned in **Settings → Shortcuts → Terminal** and only triggers while a terminal has focus.
 - Terminal output draws on the GPU (WebGL) when available and falls back to the DOM renderer otherwise. URLs in terminal output open in the system browser (`http`, `https`, and `mailto` only), and sixel/iTerm2 inline images render in place.
-- Terminal sessions survive a window reload or renderer crash: the pane reconnects to the still-running session with its recent output restored, and the terminal header notes `reconnected`. Sessions are not restored after the app itself closes. Workspace and pane layout information is saved separately.
+- Local terminal sessions survive a window reload or renderer crash: the pane reconnects to the still-running session with its recent output restored, and the terminal header notes `reconnected`. Sessions are not restored after the app itself closes. Workspace and pane layout information is saved separately.
+
+## Rex terminals (Linux)
+
+**New Rex** opens a persistent terminal in the selected Project. Choose **Shell**, **Claude Code**, **Codex**, **Antigravity** (`agy`), or **OpenCode** (`opencode2`). Install the agent CLI you want to use on the Linux host so the shell started by Rex can find it.
+
+### Set up the local server
+
+1. Install [Superlogical Rex for Linux](https://www.superlogical.com/rex/docs/linux/installation#install) and run `rex server install` as the same user who runs VINTAGE. Check the connection with `rex --autostart=false api call server.version`. VINTAGE requires server API revision 31 or later.
+2. Download the Linux archive and its checksum from [rex-attach releases](https://github.com/nivox/rex-attach/releases), verify it with `sha256sum -c`, and put the extracted executable in `~/.local/bin` or on VINTAGE’s PATH. The interaction was verified with Rex 1.0.1 and rex-attach 0.1.7. The VINTAGE `.deb` declares Electron’s system libraries, and Rex and rex-attach are installed separately.
+
+### Launch and reconnect
+
+- Select a Project, then choose **New Rex → Launch in Rex**. VINTAGE checks the helper before starting the process. To return to an existing terminal, choose **New Rex → Open terminal** for that entry.
+- When closing a Space or pane, **Keep in background** leaves its processes running, and **Stop terminal** ends them. Quitting VINTAGE leaves Rex running. Reopening a saved Space reconnects to the same terminal when the server and block are available.
+- To continue on an iPhone or iPad, add the Linux host to the Rex app over SSH, for example `ssh://user@host`. If you use Tailscale, connect both devices to the same tailnet and use the host’s Tailscale address. SSH requires a key that the server accepts. [Rex remote access](https://www.superlogical.com/rex/docs/linux/remote-access#ssh)
+- VINTAGE displays Attention for approval, input, or sign-in waits reported by Rex. What gets reported depends on the CLI. Session continuity applies while the Rex server and the process are running. Recovery after restarting the Linux host depends on Rex and the program. [Rex session restore](https://www.superlogical.com/rex/docs/features/session-restore)
 
 ## ACP Agents (Agent Client Protocol)
 
-Open a native **ACP** chat pane beside your terminals from **New ACP** (directly below **New space** in the sidebar), the command palette, or **Sessions → ACP** to resume a past conversation in an ACP pane.
+Open a native **ACP** chat pane beside your terminals from **New ACP** in the sidebar, the command palette, or **Sessions → ACP** to resume a past conversation in an ACP pane.
 
 - **Built-in providers and bundled adapters**:
   - **Codex (`CD`)** and **Claude Code (`CC`)** bundle the official `@agentclientprotocol/codex-acp` and `@agentclientprotocol/claude-agent-acp` adapters so they work out of the box without separate global installs. Claude Code automatically reflects custom provider/model settings from `~/.claude/settings.json` as well as live adapter `configOptions`.
@@ -352,12 +368,12 @@ While Monitor and the app window are visible, VINTAGE re-runs `codexbar dashboar
 
 ## Attention monitoring
 
-Choose a monitoring mode from the menu at the top of each terminal. Attention items appear in the sidebar and history; depending on the mode and notification settings, VINTAGE can also send desktop notifications. Click an item or notification to return to its terminal.
+Choose a monitoring mode from the menu at the top of each terminal. Workspace rows show how many terminals need attention. Expand **Attention history** below Projects to see resolved or dismissed alerts. Open the terminal from a toast, history entry, or desktop notification.
 
 | Mode            | Behavior                                                                                                                                                                                                                                                                                                                                                                               |
 | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Monitor`       | Typically evaluates after output settles and when a command exits; it is not a continuous polling mode.                                                                                                                                                                                                                                                                                |
-| `Mute`          | Monitors like `Monitor` and shows Attention items, but suppresses desktop notifications.                                                                                                                                                                                                                                                                                               |
+| `Mute`          | Monitors like `Monitor` and keeps Attention indicators and suppresses desktop notifications.                                                                                                                                                                                                                                                                                           |
 | `Always Notify` | Sends desktop notifications regardless of severity thresholds or app activity. App-level notifications must still be enabled.                                                                                                                                                                                                                                                          |
 | `Agent Monitor` | With Jev configured, evaluates active agent work (10-second base interval by default; configurable from 5 to 300 seconds). If output stays unchanged, the interval doubles up to six times the configured value and resets when output resumes. Shows `Thinking` while output streams and detects completed turns and input requests. The `Thinking` indicator also works without Jev. |
 | `Errors Only`   | Does not call Jev. Detects non-zero command exits and clear error output; ordinary completion and warnings do not trigger Attention.                                                                                                                                                                                                                                                   |

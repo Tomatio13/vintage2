@@ -59,6 +59,23 @@ export default {
     syncDesktopName: true,
     artifactName: "${productName}-${version}-${arch}.${ext}",
   },
+  deb: {
+    // An explicit list replaces electron-builder's defaults.
+    depends: [
+      "libgtk-3-0",
+      "libnotify4",
+      "libnss3",
+      "libxss1",
+      "libxtst6",
+      "xdg-utils",
+      "libatspi2.0-0",
+      "libuuid1",
+      "libsecret-1-0",
+      "libasound2t64 | libasound2",
+      "libcups2t64 | libcups2",
+      "libgbm1",
+    ],
+  },
   nsis: {
     oneClick: false,
     allowToChangeInstallationDirectory: true,

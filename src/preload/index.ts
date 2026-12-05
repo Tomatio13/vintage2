@@ -1,3 +1,4 @@
+import type { RexUpdate } from "../shared/rex.js";
 import type { AcpEvent } from "../shared/acp.js";
 import type { BrowserCommand } from "../shared/browserShortcuts.js";
 import { contextBridge, ipcRenderer, webUtils } from "electron";
@@ -175,6 +176,31 @@ const bridge: DesktopBridge = {
     ipcRenderer.invoke(DesktopChannels.workspaceGitReviewDiff, workspaceId, request),
   getWorkspaceGitReviewView: (workspaceId: string, request: WorkspaceGitReviewViewRequest) =>
     ipcRenderer.invoke(DesktopChannels.workspaceGitReviewView, workspaceId, request),
+  listRex: () => ipcRenderer.invoke(DesktopChannels.rexList),
+  checkRex: (workspaceId) => ipcRenderer.invoke(DesktopChannels.rexCheck, workspaceId),
+  launchRex: (workspaceId, kind) =>
+    ipcRenderer.invoke(DesktopChannels.rexLaunch, workspaceId, kind),
+  attachRex: (workspaceId, runId, attachmentId, size) =>
+    ipcRenderer.invoke(DesktopChannels.rexAttach, workspaceId, runId, attachmentId, size),
+  detachRex: (attachmentId) => ipcRenderer.invoke(DesktopChannels.rexDetach, attachmentId),
+  writeRex: (attachmentId, data) =>
+    ipcRenderer.invoke(DesktopChannels.rexWrite, attachmentId, data),
+  resizeRex: (attachmentId, size) =>
+    ipcRenderer.invoke(DesktopChannels.rexResize, attachmentId, size),
+  onRexOutput: (listener) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, output: Parameters<typeof listener>[0]) =>
+      listener(output);
+    ipcRenderer.on(DesktopChannels.rexOutput, wrapped);
+    return () => ipcRenderer.removeListener(DesktopChannels.rexOutput, wrapped);
+  },
+  captureRex: (workspaceId, runId) =>
+    ipcRenderer.invoke(DesktopChannels.rexCapture, workspaceId, runId),
+  stopRex: (workspaceId, runId) => ipcRenderer.invoke(DesktopChannels.rexStop, workspaceId, runId),
+  onRexUpdated: (listener) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, update: RexUpdate) => listener(update);
+    ipcRenderer.on(DesktopChannels.rexUpdated, wrapped);
+    return () => ipcRenderer.removeListener(DesktopChannels.rexUpdated, wrapped);
+  },
   createTerminal: (options) => ipcRenderer.invoke(DesktopChannels.terminalCreate, options),
   readyTerminal: (sessionId) => ipcRenderer.invoke(DesktopChannels.terminalReady, sessionId),
   writeTerminal: (sessionId, data) =>

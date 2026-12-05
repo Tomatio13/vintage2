@@ -1,3 +1,4 @@
+import type { RexLaunchKind, RexUpdate } from "./rex.js";
 import type {
   AcpCreateOptions,
   AcpEvent,
@@ -73,6 +74,17 @@ export const DesktopChannels = {
   workspaceGitReview: "workspace:git-review",
   workspaceGitReviewView: "workspace:git-review-view",
   workspaceGitReviewDiff: "workspace:git-review-diff",
+  rexList: "rex:list",
+  rexCheck: "rex:check",
+  rexLaunch: "rex:launch",
+  rexCapture: "rex:capture",
+  rexStop: "rex:stop",
+  rexUpdated: "rex:updated",
+  rexAttach: "rex:attach",
+  rexDetach: "rex:detach",
+  rexWrite: "rex:write",
+  rexResize: "rex:resize",
+  rexOutput: "rex:output",
   terminalCreate: "terminal:create",
   terminalReady: "terminal:ready",
   terminalWrite: "terminal:write",
@@ -118,6 +130,7 @@ export interface RegisteredWorkspace {
 
 export type WorkspacePaneSnapshot =
   | { id: string; title: string; kind: "terminal" }
+  | { id: string; title: string; kind: "rex"; runId: string }
   | { id: string; title: string; kind: "file"; path: string; targetLine?: number | undefined }
   | {
       id: string;
@@ -256,7 +269,10 @@ export interface JevSettingsStatus {
   storageBackend: string | null;
 }
 
-export type AttentionNotificationTarget = string | { monitorSessionId: string };
+export type AttentionNotificationTarget =
+  | string
+  | { monitorSessionId: string }
+  | { rexRunId: string; workspaceId: string };
 
 export interface AttentionNotification {
   title: string;
@@ -265,6 +281,7 @@ export interface AttentionNotification {
   attentionLevel: AttentionLevel;
   targetPaneId?: string;
   targetMonitorSessionId?: string;
+  targetRex?: { rexRunId: string; workspaceId: string };
   force?: boolean;
 }
 
@@ -599,6 +616,24 @@ export interface DesktopBridge {
     workspaceId: string,
     request: WorkspaceGitReviewViewRequest,
   ): Promise<WorkspaceGitReviewViewSnapshot>;
+  listRex(): Promise<RexUpdate>;
+  checkRex(workspaceId: string): Promise<void>;
+  launchRex(workspaceId: string, kind: RexLaunchKind): Promise<string>;
+  attachRex(
+    workspaceId: string,
+    runId: string,
+    attachmentId: string,
+    size: TerminalResize,
+  ): Promise<void>;
+  detachRex(attachmentId: string): Promise<void>;
+  writeRex(attachmentId: string, data: string): Promise<void>;
+  resizeRex(attachmentId: string, size: TerminalResize): Promise<void>;
+  onRexOutput(
+    listener: (event: { attachmentId: string; data?: string; exitCode?: number }) => void,
+  ): () => void;
+  captureRex(workspaceId: string, runId: string): Promise<string>;
+  stopRex(workspaceId: string, runId: string): Promise<void>;
+  onRexUpdated(listener: (update: RexUpdate) => void): () => void;
   createTerminal(options: TerminalCreateOptions): Promise<TerminalSession>;
   readyTerminal(sessionId: string): Promise<void>;
   writeTerminal(sessionId: string, data: string): Promise<void>;

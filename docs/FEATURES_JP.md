@@ -10,17 +10,17 @@ VINTAGEの主な画面と機能を詳しく説明します。概要とセット�
 
 VINTAGEの画面は、大きく3つの作業エリアに分かれています。
 
-- **サイドバー**: ワークスペース、Spaceの一覧と、対応が必要なターミナルを示すAttention一覧
+- **サイドバー**: ワークスペースとSpaceの一覧。各ワークスペース行にAttentionの件数を表示し、履歴はProjectsの下にあります。
 - **中央**: Spaceのタブとターミナルペイン。Space内のターミナルは左右または上下に分割できます。
 - **右ペイン**: Files、Review、Notes、Board、Monitor、Sessions、Browserを切り替えて使えます。中央のターミナル配置はそのまま保たれます。
 
-![最新のVINTAGEでAttention通知とFilesペインを表示した画面](../assets/readme/vintage-background-attention.png)
+![以前のVINTAGEでAttention通知とFilesペインを表示した画面](../assets/readme/vintage-background-attention.png)
 
 _別のSpaceで発生したAttention通知と、Filesペインを表示したサンプル画面です。_
 
 ### バックグラウンドのターミナルに戻る
 
-Attention項目を選ぶと、対象のワークスペース、Space、ターミナルが開きます。通知の原因となった変更を確認するときは、Reviewペインも表示できます。
+Attentionトーストの **Open terminal** を選ぶと、対象のワークスペース、Space、ターミナルが開きます。通知の原因となった変更を確認するときは、Reviewペインも表示できます。
 
 ![Attention通知から対応が必要なChecksのターミナルへ移動した画面](../assets/readme/vintage-attention-routing.png)
 
@@ -36,11 +36,27 @@ _Attention通知のOpen terminalからChecksのターミナルへ移動した画
 - zsh、bash、fish、またはOSの既定シェルを選べます。ターミナル出力をマウスで選択するとクリップボードへコピーします。
 - 検索ショートカット(既定は `Ctrl+F`、macOSは `⌘F`)でターミナルのスクロールバックを検索でき、`Enter` / `Shift+Enter` で前後の一致箇所へ移動します。ショートカットは **Settings → Shortcuts → Terminal** から変更でき、ターミナルにフォーカスがあるときに動作します。
 - ターミナルの出力は、利用可能な場合はGPU(WebGL)で描画され、利用できない場合はDOMレンダラーへフォールバックします。出力中のURLはシステムのブラウザーで開け(`http`、`https`、`mailto` のみ)、Sixel/iTerm2のインライン画像も表示されます。
-- ターミナルのセッションはウィンドウの再読み込みやレンダラーのクラッシュ後も引き継がれます。ペインは動作中のセッションに再接続して直近の出力を復元し、ターミナルヘッダーに `reconnected` と表示します。アプリ自体を終了した場合はセッションは復元されず、ワークスペースやペインの配置情報だけが保存されます。
+- ローカルターミナルのセッションはウィンドウの再読み込みやレンダラーのクラッシュ後も引き継がれます。ペインは動作中のセッションに再接続して直近の出力を復元し、ターミナルヘッダーに `reconnected` と表示します。アプリ自体を終了した場合はセッションは復元されず、ワークスペースやペインの配置情報だけが保存されます。
+
+## Rex terminals (Linux)
+
+**New Rex** は選択中のプロジェクトで、VINTAGEを閉じても動き続けるターミナルを開きます。**Shell**、**Claude Code**、**Codex**、**Antigravity**（`agy`）、**OpenCode**（`opencode2`）を選べます。使うAgentのCLIはLinuxホストに導入し、Rexが起動するシェルから実行できるようにします。
+
+### ローカルサーバーのセットアップ
+
+1. [Superlogical RexのLinux版](https://www.superlogical.com/rex/docs/linux/installation#install)を導入し、VINTAGEを使うユーザーで `rex server install` を実行します。`rex --autostart=false api call server.version` で接続を確認できます。VINTAGEにはサーバーのAPIリビジョン31以上が必要です。
+2. [rex-attachの配布ページ](https://github.com/nivox/rex-attach/releases)からLinux向けアーカイブとチェックサムを取得し、`sha256sum -c` で検証します。展開した実行ファイルを `~/.local/bin` かVINTAGEのPATHに置きます。Rex 1.0.1とrex-attach 0.1.7で対話操作を確認済みです。VINTAGEの `.deb` はElectronのシステムライブラリを依存関係として指定し、Rexとrex-attachは別途導入します。
+
+### 起動と引き継ぎ
+
+- プロジェクトを選び、**New Rex → Launch in Rex** で起動します。VINTAGEはプロセスを起動する前にヘルパーを確認します。既存端末に戻るには **New Rex** の一覧で対象の **Open terminal** を選びます。
+- Spaceやペインを閉じるときは、**Keep in background** で実行を続け、**Stop terminal** で終了します。VINTAGEを終了してもRex側の処理は続き、サーバーと端末が利用できる状態なら、保存されたSpaceを開いて再接続できます。
+- iPhoneやiPadではRexアプリにLinuxホストのSSH接続先を追加します。接続先の例は `ssh://user@host` です。Tailscaleを使う場合は両端末を同じtailnetに接続し、LinuxホストのTailscaleアドレスを使います。サーバーが受け入れるSSH鍵が必要です。 [Rexのリモート接続](https://www.superlogical.com/rex/docs/linux/remote-access#ssh)
+- Rexが承認待ち、入力待ち、サインイン待ちを報告するとVINTAGEのAttentionに表示されます。報告される状態はCLIによって異なります。Linuxホストを再起動したあとの復元はRexと実行中のプログラムに依存します。 [Rexのセッション復元](https://www.superlogical.com/rex/docs/features/session-restore)
 
 ## ACP Agents（Agent Client Protocol）
 
-左サイドバーの **New ACP**（`New space` の直下）、コマンドパレット、または右ペイン **Sessions** の **ACP** ボタンから、ターミナルの隣にネイティブの ACP チャットペインを開けます。
+左サイドバーの **New ACP**、コマンドパレット、または右ペイン **Sessions** の **ACP** ボタンから、ターミナルの隣にネイティブの ACP チャットペインを開けます。
 
 - **組み込みプロバイダーと公式アダプター同梱**:
   - **Codex (`CD`)**・**Claude Code (`CC`)** は公式の `@agentclientprotocol/codex-acp` / `@agentclientprotocol/claude-agent-acp` をアプリに同梱しており、別途グローバルインストールせずにそのまま利用できます。Claude Code は `~/.claude/settings.json` のカスタムプロバイダー／モデル設定やアダプターから返る `configOptions` をそのまま反映します。
@@ -352,18 +368,18 @@ Monitorとアプリの画面が表示されている間、設定した間隔（6
 
 ## Attention監視
 
-各ターミナル上部のメニューから監視モードを選びます。Attentionはサイドバーと履歴に表示され、モードや通知設定に応じてデスクトップ通知も送られます。項目や通知をクリックすると該当ターミナルへ移動できます。
+各ターミナル上部のメニューから監視モードを選びます。ワークスペース行には対応が必要な端末の件数が表示されます。解決・却下した通知はProjectsの下にある **Attention history** で確認できます。トースト、履歴、デスクトップ通知から該当ターミナルへ移動できます。
 
 | モード          | 動作                                                                                                                                                                                                                                                                                   |
 | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Monitor`       | 通常は出力が落ち着いたときとコマンド終了時に評価します。常時ポーリングするモードではありません。                                                                                                                                                                                       |
-| `Mute`          | `Monitor` と同じように監視し、Attention一覧には表示しますが、デスクトップ通知を抑止します。                                                                                                                                                                                            |
+| `Mute`          | `Monitor` と同じように監視し、Attentionの表示を続け、デスクトップ通知を抑止します。                                                                                                                                                                                                    |
 | `Always Notify` | 重要度のしきい値やアプリのアクティブ状態にかかわらずデスクトップ通知を送ります。アプリ全体の通知設定は有効にしてください。                                                                                                                                                             |
 | `Agent Monitor` | Jev設定時は作業中のAgentを定期的に評価します（基準間隔は既定10秒、5〜300秒に変更可能）。出力が変化しない間は間隔を2倍ずつ最大6倍まで延長し、出力再開で基準間隔に戻します。出力中は `Thinking` を表示し、ターン完了や入力要求を検出します。`Thinking` の表示はJev未設定でも動作します。 |
 | `Errors Only`   | Jevを呼び出さず、異常終了や明らかなエラー出力を検知します。通常完了や警告はAttentionにしません。                                                                                                                                                                                       |
 | `Ignore`        | このターミナルの監視とAttention通知を停止します。                                                                                                                                                                                                                                      |
 
-`Monitor`、`Mute`、`Always Notify` は出力が落ち着いたとき（既定800 ms）とコマンド終了時に評価します。出力中のJev再評価は最短5秒間隔に制限されます。Attention一覧とデスクトップ通知のしきい値は **Settings → Attention** で調整できます。
+`Monitor`、`Mute`、`Always Notify` は出力が落ち着いたとき（既定800 ms）とコマンド終了時に評価します。出力中のJev再評価は最短5秒間隔に制限されます。Attention表示とデスクトップ通知のしきい値は **Settings → Attention** で調整できます。
 
 ## Jevによる意味判定
 

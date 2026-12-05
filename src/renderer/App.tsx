@@ -1,4 +1,5 @@
 import type { AcpForkSource } from "../shared/acp.js";
+import { rexLaunchLabels, type RexLaunchKind } from "../shared/rex.js";
 import type { MonitorAgent } from "../shared/monitor.js";
 import { agentStatesForPanes, agentsForPanes, monitorAgentsByPane } from "./lib/agentIdentity.js";
 import { sessionPathsEqual } from "../shared/sessionHistory.js";
@@ -26,6 +27,10 @@ import { AgentStatusIcon } from "./components/AgentStatusIcon.js";
 import { AttentionToast } from "./components/AttentionToast.js";
 import { CommandPalette, type CommandPaletteItem } from "./components/CommandPalette.js";
 import { FileViewer } from "./components/FileViewer.js";
+import { RexTerminalPanel } from "./components/RexTerminalPanel.js";
+import { RexCloseDialog } from "./components/RexCloseDialog.js";
+import { RexDialog } from "./components/RexDialog.js";
+import { useRexAttention } from "./hooks/useRexAttention.js";
 import { ResizeHandle } from "./components/ResizeHandle.js";
 import { CharacterRipple } from "./components/CharacterRipple.js";
 import { SettingsDialog } from "./components/SettingsDialog.js";
@@ -51,6 +56,7 @@ import { type ShortcutAction, type ShortcutBinding, useUiStore } from "./store/u
 
 type TerminalPane = Extract<WorkspacePaneSnapshot, { kind: "terminal" }>;
 type FilePane = Extract<WorkspacePaneSnapshot, { kind: "file" }>;
+type RexPane = Extract<WorkspacePaneSnapshot, { kind: "rex" }>;
 type AcpPane = Extract<WorkspacePaneSnapshot, { kind: "acp" }>;
 type Pane = WorkspacePaneSnapshot;
 type PaneLayout = WorkspacePaneLayoutSnapshot;
@@ -59,6 +65,11 @@ type VintageWorkspace = RegisteredWorkspace & {
   tabs: Tab[];
   activeTabId: string;
   available: boolean;
+};
+type RexCloseRequest = {
+  workspaceId: string;
+  runIds: string[];
+  closeView(): void;
 };
 type ToastAttentionItem = { id: string; item: SidebarAttentionItem };
 
@@ -417,6 +428,14 @@ function PaneView({
           onAttentionChange={onAttentionChange}
           onRename={(title) => onRenamePane(pane.id, title)}
         />
+      ) : pane.kind === "rex" ? (
+        <RexTerminalPanel
+          workspaceId={workspaceId}
+          runId={pane.runId}
+          title={pane.title}
+          visible={visible}
+          active={visible && active}
+        />
       ) : pane.kind === "acp" ? (
         <AcpPanel
           active={visible && active}
@@ -444,7 +463,9 @@ function PaneView({
       <button
         aria-label={`Close ${pane.title}`}
         className={`absolute right-2 z-20 grid size-7 place-items-center rounded-md text-foreground transition-colors hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
-          pane.kind === "terminal" || pane.kind === "acp" ? "top-0.5" : "top-2.5"
+          pane.kind === "terminal" || pane.kind === "acp" || pane.kind === "rex"
+            ? "top-0.5"
+            : "top-2.5"
         }`}
         title={`Close ${pane.title}`}
         onMouseDown={(event) => event.stopPropagation()}
@@ -623,7 +644,74 @@ export function App() {
             }),
           )
       : undefined;
-  const attentionItems = collectAttentionItems(workspaces, attentionByPane);
+  const rex = useRexAttention(workspaces, ui.desktopNotifications);
+  const [rexCloseRequest, setRexCloseRequest] = useState<RexCloseRequest>();
+  const [rexTarget, setRexTarget] = useState<{ workspaceId: string; runId?: string }>();
+  const rexWorkspace = workspaces.find(
+    (workspace) =>
+      workspace.id === rexTarget?.workspaceId &&
+      workspace.kind === "project" &&
+      workspace.available,
+  );
+  const openRex = (workspaceId: string, runId?: string) => {
+    if (
+      !workspaces.some(
+        (workspace) =>
+          workspace.id === workspaceId && workspace.kind === "project" && workspace.available,
+      )
+    )
+      return;
+    userSelectedWorkspaceRef.current = true;
+    setActiveId(workspaceId);
+    setRexTarget({ workspaceId, ...(runId ? { runId } : {}) });
+  };
+  const openRexTerminal = (workspaceId: string, runId: string, kind: RexLaunchKind) => {
+    const workspace = workspaces.find(
+      (item) => item.id === workspaceId && item.kind === "project" && item.available,
+    );
+    if (!workspace) return;
+    const existing = workspace.tabs.find((tab) =>
+      tab.panes.some((pane) => pane.kind === "rex" && pane.runId === runId),
+    );
+    const existingPane = existing?.panes.find(
+      (pane) => pane.kind === "rex" && pane.runId === runId,
+    );
+    if (!existing && workspace.tabs.length >= WORKSPACE_LIMITS.spacesPerWorkspace) {
+      setRexTarget(undefined);
+      setWorkspaceActionError("Close a Space before opening this Rex terminal.");
+      return;
+    }
+    const title = `Rex · ${rexLaunchLabels[kind]}`;
+    const pane: RexPane = { id: id(), kind: "rex", title, runId };
+    const next: Tab = {
+      id: id(),
+      title,
+      panes: [pane],
+      layout: { type: "pane", paneId: pane.id },
+      activePaneId: pane.id,
+    };
+    setWorkspaces((items) =>
+      items.map((item) => {
+        if (item.id !== workspaceId) return item;
+        if (existing && existingPane)
+          return {
+            ...item,
+            activeTabId: existing.id,
+            tabs: item.tabs.map((tab) =>
+              tab.id === existing.id ? { ...tab, activePaneId: existingPane.id } : tab,
+            ),
+          };
+        return { ...item, activeTabId: next.id, tabs: [...item.tabs, next] };
+      }),
+    );
+    userSelectedWorkspaceRef.current = true;
+    setActiveId(workspaceId);
+    setRexTarget(undefined);
+  };
+  const attentionItems = [...collectAttentionItems(workspaces, attentionByPane), ...rex.items].sort(
+    (left, right) =>
+      right.attentionLevel - left.attentionLevel || right.lastActivityAt - left.lastActivityAt,
+  );
   const { snapshot: monitorSnapshot } = useMonitorSnapshot(true, true);
   const { notices: monitorNotices, closeNotice: closeMonitorNotice } =
     useMonitorSessionNotifications(
@@ -631,6 +719,7 @@ export function App() {
       attentionByPane,
       ui.desktopNotifications,
       ui.sessionWaitNotifications ?? true,
+      rex.runs.flatMap((run) => run.reportingPids ?? []),
     );
   const sessionStatusByPane = monitorStatusByPane(monitorSnapshot?.sessions ?? []);
   const agentStatusByTabId: Record<string, AgentNavigationState> = {};
@@ -899,16 +988,33 @@ export function App() {
       setWorkspaceActionError(error instanceof Error ? error.message : "Unable to locate folder");
     }
   };
-  const closeTab = (tabId: string) =>
-    update((workspace) => {
-      const tabs = workspace.tabs.filter((item) => item.id !== tabId);
-      return {
-        ...workspace,
-        tabs,
-        activeTabId:
-          workspace.activeTabId === tabId ? (tabs.at(-1)?.id ?? "") : workspace.activeTabId,
-      };
-    });
+  const requestCloseRex = (workspaceId: string, panes: Pane[], closeView: () => void) => {
+    const runIds = new Set<string>();
+    for (const pane of panes) {
+      if (pane.kind !== "rex") continue;
+      const run = rex.runs.find(
+        (item) => item.workspaceId === workspaceId && item.id === pane.runId,
+      );
+      if (run?.status !== "stopped" && run?.status !== "missing") runIds.add(pane.runId);
+    }
+    if (runIds.size === 0) closeView();
+    else setRexCloseRequest({ workspaceId, runIds: [...runIds], closeView });
+  };
+  const closeTab = (tabId: string) => {
+    const tab = active?.tabs.find((item) => item.id === tabId);
+    if (!active || !tab) return;
+    requestCloseRex(active.id, tab.panes, () =>
+      update((workspace) => {
+        const tabs = workspace.tabs.filter((item) => item.id !== tabId);
+        return {
+          ...workspace,
+          tabs,
+          activeTabId:
+            workspace.activeTabId === tabId ? (tabs.at(-1)?.id ?? "") : workspace.activeTabId,
+        };
+      }),
+    );
+  };
   const split = (direction: "right" | "down") =>
     update((workspace) => {
       const tab = workspace.tabs.find((item) => item.id === workspace.activeTabId);
@@ -970,7 +1076,7 @@ export function App() {
             },
       ),
     );
-  const closePane = (workspaceId: string, tabId: string, paneId: string) =>
+  const removePane = (workspaceId: string, tabId: string, paneId: string) =>
     setWorkspaces((items) =>
       items.map((workspace) => {
         if (workspace.id !== workspaceId) return workspace;
@@ -1006,6 +1112,14 @@ export function App() {
         };
       }),
     );
+  const closePane = (workspaceId: string, tabId: string, paneId: string) => {
+    const pane = workspaces
+      .find((workspace) => workspace.id === workspaceId)
+      ?.tabs.find((tab) => tab.id === tabId)
+      ?.panes.find((item) => item.id === paneId);
+    if (!pane) return;
+    requestCloseRex(workspaceId, [pane], () => removePane(workspaceId, tabId, paneId));
+  };
   const openFile = (path: string, targetLine?: number) =>
     update((workspace) => {
       const tab = workspace.tabs.find((item) => item.id === workspace.activeTabId);
@@ -1142,7 +1256,15 @@ export function App() {
   };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (ui.settingsOpen || commandPaletteOpen || event.defaultPrevented || event.metaKey) return;
+      if (
+        ui.settingsOpen ||
+        commandPaletteOpen ||
+        rexCloseRequest ||
+        rexTarget ||
+        event.defaultPrevented ||
+        event.metaKey
+      )
+        return;
       const element = event.target instanceof Element ? event.target : null;
       const terminalPane = element?.closest<HTMLElement>('[data-pane-kind="terminal"]');
       if (
@@ -1201,7 +1323,16 @@ export function App() {
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [commandPaletteOpen, ui.settingsOpen, ui.shortcuts, active, workspaces]);
+  }, [
+    commandPaletteOpen,
+    ui.settingsOpen,
+    ui.shortcuts,
+    active,
+    workspaces,
+    rexCloseRequest,
+    rexTarget,
+    rex.runs,
+  ]);
 
   const finishAttentionHistory = (id: string, outcome: SidebarAttentionHistoryItem["outcome"]) => {
     setAttentionHistory((items) =>
@@ -1740,7 +1871,9 @@ export function App() {
           );
           const paneItems = workspace.tabs.flatMap((tab) =>
             tab.panes
-              .filter((pane) => pane.kind === "terminal" || pane.kind === "acp")
+              .filter(
+                (pane) => pane.kind === "terminal" || pane.kind === "acp" || pane.kind === "rex",
+              )
               .map(
                 (pane): CommandPaletteItem => ({
                   id: `terminal:${workspace.id}:${tab.id}:${pane.id}`,
@@ -1759,8 +1892,16 @@ export function App() {
       ]
     : [];
 
-  const selectAttention = (item: SidebarAttentionItem) =>
-    selectLocation(item.workspaceId, item.tabId, item.paneId);
+  const navigateToRex = (workspaceId: string, runId: string) => {
+    const run = rex.runs.find((run) => run.id === runId && run.workspaceId === workspaceId);
+    if (run) openRexTerminal(workspaceId, runId, run.kind);
+    else openRex(workspaceId, runId);
+  };
+
+  const selectAttention = (item: SidebarAttentionItem) => {
+    if (item.rexRunId) navigateToRex(item.workspaceId, item.rexRunId);
+    else selectLocation(item.workspaceId, item.tabId, item.paneId);
+  };
 
   const navigateToPane = (paneId: string) => {
     for (const workspace of workspaces) {
@@ -1774,6 +1915,7 @@ export function App() {
   };
   notificationNavigateRef.current = (target) => {
     if (typeof target === "string") navigateToPane(target);
+    else if ("rexRunId" in target) navigateToRex(target.workspaceId, target.rexRunId);
     else ui.openMonitorSession(target.monitorSessionId);
   };
 
@@ -1784,6 +1926,10 @@ export function App() {
   }, []);
 
   const dismissAttention = (item: SidebarAttentionItem) => {
+    if (item.rexRunId) {
+      rex.dismiss(item.rexRunId);
+      return;
+    }
     const dismiss = window.desktop?.dismissTerminalAttention;
     if (!dismiss) return;
     pendingAttentionDismissalsRef.current.add(item.paneId);
@@ -1808,9 +1954,17 @@ export function App() {
       onNewSpace={addSpace}
       onNewAcp={addAcp}
       canCreateSpace={Boolean(active?.available)}
+      canCreateRex={active?.kind === "project" && active.available}
       canCreateAcp={Boolean(active?.available)}
       onLocateWorkspace={(workspaceId) => void locateWorkspace(workspaceId)}
       onRemoveWorkspace={removeWorkspace}
+      {...(window.desktop?.platform === "linux" && typeof window.desktop.checkRex === "function"
+        ? {
+            onNewRex: () => {
+              if (active) openRex(active.id);
+            },
+          }
+        : {})}
       onSelectWorkspace={(workspaceId) => {
         userSelectedWorkspaceRef.current = true;
         setActiveId(workspaceId);
@@ -1825,7 +1979,6 @@ export function App() {
         );
       }}
       onSelectAttention={selectAttention}
-      onDismissAttention={dismissAttention}
       onOpenSettings={() => ui.setSettingsOpen(true)}
     />
   ) : undefined;
@@ -2112,6 +2265,38 @@ export function App() {
         </div>
         <SettingsDialog />
       </WindowFrame>
+      {rexWorkspace && window.desktop && (
+        <RexDialog
+          key={rexWorkspace.id}
+          bridge={window.desktop}
+          workspaceId={rexWorkspace.id}
+          workspaceName={rexWorkspace.name}
+          runs={rex.runs.filter((run) => run.workspaceId === rexWorkspace.id).reverse()}
+          canLaunch={rexWorkspace.tabs.length < WORKSPACE_LIMITS.spacesPerWorkspace}
+          initialRunId={rexTarget?.runId}
+          onOpenTerminal={(runId, kind) => openRexTerminal(rexWorkspace.id, runId, kind)}
+          onClose={() => setRexTarget(undefined)}
+        />
+      )}
+      {rexCloseRequest && window.desktop && (
+        <RexCloseDialog
+          count={rexCloseRequest.runIds.length}
+          onCancel={() => setRexCloseRequest(undefined)}
+          onCloseView={() => {
+            rexCloseRequest.closeView();
+            setRexCloseRequest(undefined);
+          }}
+          onStop={async () => {
+            const results = await Promise.allSettled(
+              rexCloseRequest.runIds.map((runId) =>
+                window.desktop!.stopRex(rexCloseRequest.workspaceId, runId),
+              ),
+            );
+            const failure = results.find((result) => result.status === "rejected");
+            if (failure) throw failure.reason;
+          }}
+        />
+      )}
       <CharacterRipple />
       <CommandPalette
         open={commandPaletteOpen}
@@ -2135,6 +2320,20 @@ export function App() {
             }}
             onDismiss={() => closeMonitorNotice(id)}
             onClose={() => closeMonitorNotice(id)}
+          />
+        ))}
+        {rex.notices.map(({ key, item, summary }) => (
+          <AttentionToast
+            key={key}
+            item={item}
+            summary={summary}
+            openLabel="Open Rex terminal"
+            onOpen={() => {
+              selectAttention(item);
+              rex.closeNotice(key);
+            }}
+            onDismiss={() => dismissAttention(item)}
+            onClose={() => rex.closeNotice(key)}
           />
         ))}
         {attentionToasts.map(({ id, item }) => (

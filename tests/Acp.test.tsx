@@ -259,7 +259,6 @@ describe("ACP settings and workspace state persistence", () => {
         onSelectWorkspace={() => {}}
         onSelectTab={() => {}}
         onSelectAttention={() => {}}
-        onDismissAttention={() => {}}
         onOpenSettings={() => {}}
       />,
     );
