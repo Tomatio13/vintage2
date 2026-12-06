@@ -41,6 +41,7 @@ import { claimWaitToast, monitorWaitSummary } from "./lib/monitorSessionAttentio
 import { useMonitorSnapshot } from "./hooks/useMonitorSnapshot.js";
 import {
   monitorStatusByPane,
+  rexAgentStatus,
   strongestAgentStatus,
   type AgentNavigationState,
 } from "./lib/agentStatus.js";
@@ -721,9 +722,11 @@ export function App() {
       ui.sessionWaitNotifications ?? true,
       rex.runs.flatMap((run) => run.reportingPids ?? []),
     );
-  const sessionStatusByPane = monitorStatusByPane(monitorSnapshot?.sessions ?? []);
+  const monitorSessions = monitorSnapshot?.sessions ?? [];
+  const sessionStatusByPane = monitorStatusByPane(monitorSessions);
+  const agentsByPane = monitorAgentsByPane(monitorSessions);
+  const rexRunsById = new Map(rex.runs.map((run) => [run.id, run]));
   const agentStatusByTabId: Record<string, AgentNavigationState> = {};
-  const agentsByPane = monitorAgentsByPane(monitorSnapshot?.sessions ?? []);
   const agentsByTabId: Record<string, MonitorAgent[]> = {};
   const agentStatesByTabId: Record<
     string,
@@ -731,18 +734,36 @@ export function App() {
   > = {};
   for (const workspace of workspaces) {
     for (const tab of workspace.tabs) {
-      const state = strongestAgentStatus(
-        tab.panes.map((pane) => sessionStatusByPane[pane.id] ?? attentionByPane[pane.id]),
-      );
+      const paneIds = tab.panes.map((pane) => pane.id);
+      const agentStates = agentStatesForPanes(paneIds, monitorSessions);
+      const agents = new Set(agentsForPanes(paneIds, agentsByPane));
+      const paneStates = tab.panes.map((pane) => {
+        if (pane.kind !== "rex") return sessionStatusByPane[pane.id] ?? attentionByPane[pane.id];
+        const run = rexRunsById.get(pane.runId);
+        if (!run || run.kind === "shell") return;
+        const agent =
+          run.kind === "agy" ? "antigravity" : run.kind === "opencode2" ? "opencode" : run.kind;
+        let state = rexAgentStatus(run);
+        if (run.status === "running" && !run.reportingPids?.length && run.processPids?.length) {
+          const pids = new Set(run.processPids);
+          const sessions = monitorSessions.filter(
+            (session) =>
+              session.agent === agent &&
+              (pids.has(session.pid) || session.processPids?.some((pid) => pids.has(pid))),
+          );
+          const detected = monitorStatusByPane(
+            sessions.map((session) => ({ ...session, paneId: pane.id })),
+          )[pane.id];
+          if (detected && detected.status !== "unknown") state = detected;
+        }
+        agents.add(agent);
+        agentStates[agent] = strongestAgentStatus([agentStates[agent], state]) ?? state;
+        return state;
+      });
+      const state = strongestAgentStatus(paneStates);
       if (state) agentStatusByTabId[tab.id] = state;
-      agentStatesByTabId[tab.id] = agentStatesForPanes(
-        tab.panes.map((pane) => pane.id),
-        monitorSnapshot?.sessions ?? [],
-      );
-      agentsByTabId[tab.id] = agentsForPanes(
-        tab.panes.map((pane) => pane.id),
-        agentsByPane,
-      );
+      agentStatesByTabId[tab.id] = agentStates;
+      agentsByTabId[tab.id] = [...agents];
     }
   }
 

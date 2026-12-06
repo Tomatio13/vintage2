@@ -202,11 +202,17 @@ class RexManager {
     run: StoredRun,
     status: RexStatus = run.stopped ? "stopped" : "pending",
     exitCode?: number,
-    reportingPids: number[] = [],
+    processPids: number[] = [],
+    reportsStatus = false,
   ): RexRun {
     const previous = this.visible.get(run.id);
     const sameStatus = previous?.status === status && previous.exitCode === exitCode;
-    if (sameStatus && (previous.reportingPids ?? []).join(",") === reportingPids.join(","))
+    const reportingPids = reportsStatus ? processPids : [];
+    if (
+      sameStatus &&
+      (previous.processPids ?? []).join(",") === processPids.join(",") &&
+      (previous.reportingPids ?? []).join(",") === reportingPids.join(",")
+    )
       return previous;
     return {
       id: run.id,
@@ -214,6 +220,7 @@ class RexManager {
       kind: run.kind,
       status,
       changedAt: sameStatus ? previous.changedAt : previous ? Date.now() : run.createdAt,
+      ...(processPids.length ? { processPids } : {}),
       ...(reportingPids.length ? { reportingPids } : {}),
       ...(exitCode === undefined ? {} : { exitCode }),
     };
@@ -558,8 +565,8 @@ class RexManager {
         if (run.stopped || this.launching.has(run.workspaceId)) continue;
         const exitCode = process.last_exit?.exit_code;
         const records = status.records ?? [];
-        const reportingPids =
-          records.length && exitCode === undefined
+        const processPids =
+          exitCode === undefined
             ? [process.child?.pid, process.foreground?.pid].filter(
                 (pid): pid is number => typeof pid === "number",
               )
@@ -569,7 +576,8 @@ class RexManager {
           run,
           exitCode === undefined ? programStatus(records) : exitCode === 0 ? "completed" : "failed",
           exitCode,
-          reportingPids,
+          processPids,
+          records.length > 0,
         );
         if (
           (live || this.healthy) &&

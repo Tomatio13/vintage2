@@ -1,5 +1,17 @@
 # VINTAGE Changelog
 
+## [0.2.57] - 2026-12-06
+
+### Added
+
+- Launch Grok (`grok`) from **New Rex** on Linux.
+
+### Changed
+
+- Show Rex terminals as **Rex** in the left sidebar. Agent sessions use the same badges and status icons as Spaces.
+
+**Full Changelog:** [v0.2.56...v0.2.57](https://github.com/Tomatio13/vintage2/compare/v0.2.56...v0.2.57)
+
 ## [0.2.56] - 2026-12-05
 
 ### Added

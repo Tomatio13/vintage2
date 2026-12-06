@@ -40,7 +40,7 @@ _Attention通知のOpen terminalからChecksのターミナルへ移動した画
 
 ## Rex terminals (Linux)
 
-**New Rex** は選択中のプロジェクトで、VINTAGEを閉じても動き続けるターミナルを開きます。**Shell**、**Claude Code**、**Codex**、**Antigravity**（`agy`）、**OpenCode**（`opencode2`）を選べます。使うAgentのCLIはLinuxホストに導入し、Rexが起動するシェルから実行できるようにします。
+**New Rex** は選択中のプロジェクトで、VINTAGEを閉じても動き続けるターミナルを開きます。**Shell**、**Claude Code**、**Codex**、**Grok**（`grok`）、**Antigravity**（`agy`）、**OpenCode**（`opencode2`）を選べます。使うAgentのCLIはLinuxホストに導入し、Rexが起動するシェルから実行できるようにします。
 
 ### ローカルサーバーのセットアップ
 

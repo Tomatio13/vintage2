@@ -40,7 +40,7 @@ _The Checks terminal after selecting Open terminal in the Attention notification
 
 ## Rex terminals (Linux)
 
-**New Rex** opens a persistent terminal in the selected Project. Choose **Shell**, **Claude Code**, **Codex**, **Antigravity** (`agy`), or **OpenCode** (`opencode2`). Install the agent CLI you want to use on the Linux host so the shell started by Rex can find it.
+**New Rex** opens a persistent terminal in the selected Project. Choose **Shell**, **Claude Code**, **Codex**, **Grok** (`grok`), **Antigravity** (`agy`), or **OpenCode** (`opencode2`). Install the agent CLI you want to use on the Linux host so the shell started by Rex can find it.
 
 ### Set up the local server
 

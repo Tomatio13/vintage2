@@ -9,19 +9,30 @@ import { _electron as electron } from "playwright-core";
 
 const root = mkdtempSync(join(tmpdir(), "vintage-rex-smoke-"));
 const profile = join(root, "profile");
+const bin = join(root, "bin");
 const path = join(root, "project");
 const workspaceId = "rex-smoke-project";
 const endpoint = `unix://${join(root, "rex.sock")}`;
 const binary = process.env.VINTAGE_TEST_REX_BINARY ?? "rex";
 const env = {
   ...process.env,
-  PATH: binary === "rex" ? process.env.PATH : `${dirname(resolve(binary))}:${process.env.PATH}`,
+  PATH: [bin, ...(binary === "rex" ? [] : [dirname(resolve(binary))]), process.env.PATH].join(":"),
   REX_SERVER: endpoint,
   XDG_CONFIG_HOME: join(root, "config"),
   XDG_STATE_HOME: join(root, "state"),
   XDG_CACHE_HOME: join(root, "cache"),
 };
 mkdirSync(profile);
+mkdirSync(bin);
+writeFileSync(
+  join(bin, "agy"),
+  String.raw`#!/bin/sh
+printf '\033]7501;state=blocked:kind=permission:app=vintage-test\033\\'
+read -r answer
+exit 0
+`,
+  { mode: 0o755 },
+);
 mkdirSync(path);
 mkdirSync(env.XDG_CONFIG_HOME);
 mkdirSync(env.XDG_STATE_HOME);
@@ -97,6 +108,7 @@ try {
   await window.keyboard.press("Escape");
   let dialog = await openRex(window);
   const programs = dialog.getByLabel("Program");
+  await programs.getByRole("option", { name: "Grok", exact: true }).waitFor({ state: "attached" });
   await programs
     .getByRole("option", { name: "Antigravity (agy)", exact: true })
     .waitFor({ state: "attached" });
@@ -106,6 +118,9 @@ try {
   await dialog.getByRole("button", { name: "Launch in Rex" }).click();
   let panel = window.getByRole("region", { name: "Rex · Shell" });
   await panel.getByText("Attached", { exact: true }).waitFor();
+  const rexRow = window.locator("aside").getByRole("button", { name: "Rex", exact: true });
+  assert.equal(await rexRow.innerText(), "Rex");
+  assert.equal(await rexRow.getAttribute("aria-pressed"), "true");
   const terminal = panel.locator(".xterm-helper-textarea");
   await terminal.focus();
   await window.keyboard.insertText("printf 'REX-INPUT-%s\\n' '日本語'");
@@ -258,11 +273,31 @@ try {
     .getByText("Attached", { exact: true })
     .waitFor();
   dialog = await openRex(window);
+  await dialog.getByLabel("Program").selectOption("agy");
+  await dialog.getByRole("button", { name: "Launch in Rex" }).click();
+  const agentRow = window
+    .locator("aside")
+    .getByRole("button", { name: "Rex", exact: true, pressed: true });
+  await agentRow.getByText("AG", { exact: true }).waitFor();
+  await agentRow.getByRole("img", { name: "Agent status: Input needed" }).waitFor();
+  const agentPanel = window.getByRole("region", { name: "Rex · Antigravity (agy)" });
+  await agentPanel.getByText("Attached", { exact: true }).waitFor();
+  await agentPanel.locator(".xterm-helper-textarea").focus();
+  await window.keyboard.press("Enter");
+  await agentRow.getByRole("img", { name: "Agent status: Completed" }).waitFor();
+  await window.getByRole("button", { name: "Close Rex · Antigravity (agy) tab" }).click();
+  await closeRex.getByRole("button", { name: "Stop terminal", exact: true }).click();
+  await agentPanel.waitFor({ state: "hidden" });
+  dialog = await openRex(window);
   const exited = once(server, "exit");
   server.kill();
   await exited;
   await dialog.getByText("Rex disconnected", { exact: true }).waitFor();
-  await dialog.getByText("Stopped", { exact: true }).waitFor();
+  await dialog
+    .getByRole("listitem")
+    .filter({ hasText: "Antigravity (agy)" })
+    .getByText("Stopped", { exact: true })
+    .waitFor();
   await dialog.getByRole("button", { name: "Close Rex terminals" }).click();
   await window.getByRole("button", { name: "Close Rex · Shell tab" }).click();
   await closeRex.getByRole("button", { name: "Stop terminal", exact: true }).click();

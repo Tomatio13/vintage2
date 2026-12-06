@@ -1,3 +1,4 @@
+import type { RexRun, RexStatus } from "../../shared/rex.js";
 import type { TerminalAttentionState, TerminalAttentionStatus } from "../../shared/desktop.js";
 
 // Detection is navigation-only metadata, separate from terminal attention events.
@@ -91,4 +92,31 @@ export function monitorStatusByPane(
     if (best) result[session.paneId] = best;
   }
   return result;
+}
+
+const rexStatuses: Record<RexStatus, TerminalAttentionStatus> = {
+  pending: "unknown",
+  running: "running",
+  waiting_permission: "waiting_input",
+  waiting_answer: "waiting_input",
+  waiting_auth: "waiting_input",
+  waiting: "waiting_input",
+  completed: "completed",
+  failed: "failed",
+  stopped: "idle",
+  missing: "unknown",
+  disconnected: "unknown",
+};
+
+export function rexAgentStatus(run: RexRun): AgentNavigationState {
+  const status = rexStatuses[run.status];
+  return {
+    sessionId: run.id,
+    status,
+    agentDetected: true,
+    attentionLevel: 0,
+    userActionRequired: status === "waiting_input",
+    source: "session",
+    lastActivityAt: run.changedAt,
+  };
 }

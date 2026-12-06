@@ -35,7 +35,7 @@ export interface SidebarWorkspace {
   name: string;
   kind?: "home" | "project";
   available?: boolean;
-  tabs: Array<{ id: string; title: string; panes: Array<unknown> }>;
+  tabs: Array<{ id: string; title: string; panes: Array<{ kind?: string }> }>;
   activeTabId: string;
 }
 
@@ -373,9 +373,11 @@ export function Sidebar({
           {workspace.tabs.map((tab) => {
             const selected = active && tab.id === workspace.activeTabId;
             const tabAgentStatus = agentStatusByTabId?.[tab.id] ?? null;
+            const label =
+              tab.panes.length === 1 && tab.panes[0]?.kind === "rex" ? "Rex" : tab.title;
             return (
               <button
-                aria-label={tab.title}
+                aria-label={label}
                 aria-describedby={`space-status-${tab.id}`}
                 aria-pressed={selected}
                 className={`flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-ui-sm ${selected ? "bg-hover text-foreground" : "text-foreground-subtle hover:bg-hover"}`}
@@ -387,7 +389,7 @@ export function Sidebar({
                   state={tabAgentStatus}
                   showTerminal
                 />
-                <span className="min-w-0 flex-1 truncate">{tab.title}</span>
+                <span className="min-w-0 flex-1 truncate">{label}</span>
                 {(agentsByTabId?.[tab.id]?.length ?? 0) > 0 && (
                   <span className="flex shrink-0 items-center gap-1">
                     {agentsByTabId![tab.id]!.map((agent) => (

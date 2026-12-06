@@ -1,10 +1,11 @@
-export const rexLaunchKinds = ["shell", "claude", "codex", "agy", "opencode2"] as const;
+export const rexLaunchKinds = ["shell", "claude", "codex", "grok", "agy", "opencode2"] as const;
 export type RexLaunchKind = (typeof rexLaunchKinds)[number];
 
 export const rexLaunchLabels: Record<RexLaunchKind, string> = {
   shell: "Shell",
   claude: "Claude Code",
   codex: "Codex",
+  grok: "Grok",
   agy: "Antigravity (agy)",
   opencode2: "OpenCode (opencode2)",
 };
@@ -28,6 +29,7 @@ export interface RexRun {
   kind: RexLaunchKind;
   status: RexStatus;
   exitCode?: number;
+  processPids?: number[];
   reportingPids?: number[];
   changedAt: number;
 }
