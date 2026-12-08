@@ -19,13 +19,11 @@ it("toggles Gary through Appearance, removes its space and restores the saved pr
       <Sidebar
         workspaces={[]}
         attentionItems={[]}
-        attentionHistory={[]}
         activeWorkspaceId={null}
         onOpenWorkspace={noop}
         onNewSpace={noop}
         onSelectWorkspace={noop}
         onSelectTab={noop}
-        onSelectAttention={noop}
         onOpenSettings={noop}
       />
     </>,

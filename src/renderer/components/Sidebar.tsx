@@ -1,21 +1,17 @@
 import type { MonitorAgent } from "../../shared/monitor.js";
 import {
   Bot,
-  Check,
-  CircleAlert,
   Folder,
   FolderOpen,
   MoreHorizontal,
   Home,
-  OctagonAlert,
   Plus,
   RefreshCw,
   Settings,
   SquareTerminal,
-  TriangleAlert,
   X,
 } from "lucide-react";
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useState } from "react";
 
 import type {
   DesktopUpdateStatus,
@@ -58,75 +54,9 @@ export interface SidebarAttentionItem {
   lastActivityAt: number;
 }
 
-export interface SidebarAttentionHistoryItem extends SidebarAttentionItem {
-  id: string;
-  outcome: "active" | "resolved" | "dismissed" | "closed";
-  completedAt?: number;
-}
-
-function attentionLabel(item: SidebarAttentionItem): string {
-  if (item.reason === "long_running_completed") {
-    return "Long command completed";
-  }
-  if (item.reason === "error_output") {
-    return "Error output detected";
-  }
-  if (item.reason === "warning_output") {
-    return "Warning detected";
-  }
-  if (item.status === "completed") return "Completed";
-  if (item.status === "thinking") return "Thinking";
-  if (item.status === "waiting") return "Waiting";
-  if (item.status === "waiting_input") return "Input needed";
-  if (item.status === "warning") return "Warning";
-  return "Failed";
-}
-
-function attentionLevelLabel(level: SidebarAttentionItem["attentionLevel"]): string {
-  return ["", "LOW", "MEDIUM", "HIGH", "CRITICAL"][level]!;
-}
-
-function attentionLevelClass(level: SidebarAttentionItem["attentionLevel"]): string {
-  if (level === 1 || level === 2) return "bg-foreground/10 text-foreground";
-  if (level === 3) return "bg-destructive/15 text-destructive";
-  return "bg-destructive/20 text-destructive ring-1 ring-destructive/50";
-}
-
-function AttentionLevelIcon({ level }: { level: SidebarAttentionItem["attentionLevel"] }) {
-  if (level === 1) return <Check aria-hidden="true" className="size-4" />;
-  if (level === 2) return <TriangleAlert aria-hidden="true" className="size-4" />;
-  if (level === 3) return <CircleAlert aria-hidden="true" className="size-4" />;
-  return <OctagonAlert aria-hidden="true" className="size-4" />;
-}
-
-function focusAttentionByKey(event: ReactKeyboardEvent<HTMLButtonElement>): void {
-  let offset = 0;
-  if (event.key === "ArrowDown") offset = 1;
-  else if (event.key === "ArrowUp") offset = -1;
-  else if (event.key !== "Home" && event.key !== "End") return;
-  event.preventDefault();
-  const list = event.currentTarget.closest<HTMLElement>("[data-attention-list]");
-  const items = [...(list?.querySelectorAll<HTMLButtonElement>("[data-attention-item]") ?? [])];
-  if (items.length < 2) return;
-  const index = items.indexOf(event.currentTarget);
-  const target = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : index + offset;
-  items[(target + items.length) % items.length]?.focus();
-}
-
-function relativeTime(timestamp: number, now = Date.now()): string {
-  const seconds = Math.max(0, Math.floor((now - timestamp) / 1000));
-  if (seconds < 5) return "now";
-  if (seconds < 60) return `${seconds}s ago`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h ago`;
-}
-
 export function Sidebar({
   workspaces,
   attentionItems,
-  attentionHistory,
   agentStatusByTabId,
   agentsByTabId,
   agentStatesByTabId,
@@ -142,12 +72,10 @@ export function Sidebar({
   onRemoveWorkspace = () => {},
   onSelectWorkspace,
   onSelectTab,
-  onSelectAttention,
   onOpenSettings,
 }: {
   workspaces: SidebarWorkspace[];
   attentionItems: SidebarAttentionItem[];
-  attentionHistory: SidebarAttentionHistoryItem[];
   agentStatusByTabId?: Record<string, AgentNavigationState>;
   agentsByTabId?: Record<string, MonitorAgent[]>;
   agentStatesByTabId?: Record<string, Partial<Record<MonitorAgent, AgentNavigationState>>>;
@@ -163,7 +91,6 @@ export function Sidebar({
   onRemoveWorkspace?(workspaceId: string): void;
   onSelectWorkspace(workspaceId: string): void;
   onSelectTab(workspaceId: string, tabId: string): void;
-  onSelectAttention(item: SidebarAttentionItem): void;
   onOpenSettings(): void;
 }) {
   const showGary = useUiStore((state) => state.sidebarGaryEnabled !== false);
@@ -473,49 +400,6 @@ export function Sidebar({
           <p className="px-1 py-2 text-ui-base text-foreground-subtle">No open projects.</p>
         ) : (
           projectWorkspaces.map(renderWorkspace)
-        )}
-        {attentionHistory.length > 0 && (
-          <details className="mt-4 border-t border-border px-1 py-2">
-            <summary className="cursor-pointer list-none text-ui-sm font-medium text-foreground-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-              Attention history · {attentionHistory.length}
-            </summary>
-            <div className="mt-2 max-h-44 space-y-1 overflow-y-auto" data-attention-list>
-              {attentionHistory.map((item) => (
-                <button
-                  aria-label={`${attentionLevelLabel(item.attentionLevel)} ${item.paneTitle}: ${attentionLabel(item)} (${item.outcome})`}
-                  className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-left hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-                  data-attention-item
-                  key={item.id}
-                  onClick={() => onSelectAttention(item)}
-                  onKeyDown={focusAttentionByKey}
-                >
-                  <span
-                    className={`mt-0.5 flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-ui-xs font-semibold ${attentionLevelClass(item.attentionLevel)}`}
-                  >
-                    <AttentionLevelIcon level={item.attentionLevel} />
-                    {attentionLevelLabel(item.attentionLevel)}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-ui-sm font-medium text-foreground">
-                      {item.paneTitle} · {attentionLabel(item)}
-                    </span>
-                    <span className="block text-ui-xs text-foreground-subtlest">
-                      {item.outcome} · {item.source.toUpperCase()}
-                      {item.judgmentConfidence === undefined
-                        ? ""
-                        : ` · ${Math.round(item.judgmentConfidence * 100)}% confidence`}
-                    </span>
-                    <time
-                      className="block text-ui-xs text-foreground-subtlest"
-                      dateTime={new Date(item.completedAt ?? item.lastActivityAt).toISOString()}
-                    >
-                      {relativeTime(item.completedAt ?? item.lastActivityAt)}
-                    </time>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </details>
         )}
       </div>
       {updateNotice && (

@@ -43,12 +43,10 @@ it("shows agent identities beside the correct Space and updates when agents exit
     ],
     activeWorkspaceId: "project",
     attentionItems: [],
-    attentionHistory: [],
     onOpenWorkspace: noop,
     onNewSpace: noop,
     onSelectWorkspace: noop,
     onSelectTab: noop,
-    onSelectAttention: noop,
     onOpenSettings: noop,
   };
   const { rerender } = render(

@@ -510,7 +510,7 @@ describe("VINTAGE workspace shell", () => {
     await waitFor(() => expect(document.querySelector('[data-pane-kind="file"]')).toBeNull());
   });
 
-  it("lists background attention and jumps to its terminal", async () => {
+  it("clears background attention without adding sidebar history", async () => {
     const dismissTerminalAttention = vi.fn().mockResolvedValue(undefined);
     window.desktop = {
       platform: "linux",
@@ -565,14 +565,11 @@ describe("VINTAGE workspace shell", () => {
     fireEvent.click(within(toast).getByRole("button", { name: "Dismiss" }));
     expect(dismissTerminalAttention).toHaveBeenCalledWith(paneId);
     fireEvent.click(screen.getByTestId(`resolve-Terminal 1-${paneId}`));
-    fireEvent.click(screen.getByText(/Attention history/));
-    const history = await screen.findByRole("button", {
-      name: "HIGH Terminal 1: Failed (dismissed)",
-    });
-    fireEvent.click(history);
-    expect(tabs[0]).toHaveAttribute("data-active", "true");
-    expect(tabs[1]).toHaveAttribute("data-active", "false");
+    expect(screen.queryByText(/Attention history/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("1 items need attention")).not.toBeInTheDocument();
+    expect(toast).not.toBeInTheDocument();
 
+    fireEvent.click(within(tabs[0] as HTMLElement).getByRole("button", { name: "Space 1" }));
     fireEvent.click(closeTerminal);
     await waitFor(() => expect(firstTerminal).not.toBeInTheDocument());
   });

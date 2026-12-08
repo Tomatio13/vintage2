@@ -1,5 +1,13 @@
 # VINTAGE Changelog
 
+## [0.2.59] - 2026-12-08
+
+### Changed
+
+- Remove Attention history from the sidebar. Workspace rows still show active Attention counts, and notifications still open the relevant terminal.
+
+**Full Changelog:** [v0.2.58...v0.2.59](https://github.com/Tomatio13/vintage2/compare/v0.2.58...v0.2.59)
+
 ## [0.2.58] - 2026-12-08
 
 ### Improved

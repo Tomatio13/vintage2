@@ -46,11 +46,7 @@ import {
   type AgentNavigationState,
 } from "./lib/agentStatus.js";
 import { eventKey, findInTerminalEvent, shortcutBinding, shortcutLabel } from "./lib/shortcuts.js";
-import {
-  Sidebar,
-  type SidebarAttentionHistoryItem,
-  type SidebarAttentionItem,
-} from "./components/Sidebar.js";
+import { Sidebar, type SidebarAttentionItem } from "./components/Sidebar.js";
 import { TerminalPanel } from "./components/TerminalPanel.js";
 import { WindowFrame } from "./components/WindowFrame.js";
 import { type ShortcutAction, type ShortcutBinding, useUiStore } from "./store/uiStore.js";
@@ -626,11 +622,9 @@ export function App() {
   const [attentionByPane, setAttentionByPane] = useState<Record<string, TerminalAttentionState>>(
     {},
   );
-  const [attentionHistory, setAttentionHistory] = useState<SidebarAttentionHistoryItem[]>([]);
   const [attentionToasts, setAttentionToasts] = useState<ToastAttentionItem[]>([]);
   const seenAttentionEventsRef = useRef(new Set<string>());
   const activeAttentionEventByPaneRef = useRef(new Map<string, string>());
-  const pendingAttentionDismissalsRef = useRef(new Set<string>());
   const notificationNavigateRef = useRef<(target: AttentionNotificationTarget) => void>(() => {});
   const homeWorkspaceRequestRef = useRef<Promise<RegisteredWorkspace> | null>(null);
   const userSelectedWorkspaceRef = useRef(false);
@@ -1356,16 +1350,8 @@ export function App() {
     rex.runs,
   ]);
 
-  const finishAttentionHistory = (id: string, outcome: SidebarAttentionHistoryItem["outcome"]) => {
-    setAttentionHistory((items) =>
-      items.map((item) =>
-        item.id === id && item.outcome === "active"
-          ? { ...item, outcome, completedAt: Date.now() }
-          : item,
-      ),
-    );
+  const closeAttentionToast = (id: string) =>
     setAttentionToasts((items) => items.filter((item) => item.id !== id));
-  };
 
   const updateAttention = (paneId: string, state: TerminalAttentionState | null) => {
     setAttentionByPane((current) => {
@@ -1382,17 +1368,13 @@ export function App() {
     if (!state || state.attentionLevel === 0) {
       if (!activeEventId) return;
       activeAttentionEventByPaneRef.current.delete(paneId);
-      const dismissed = pendingAttentionDismissalsRef.current.delete(paneId);
-      finishAttentionHistory(
-        activeEventId,
-        dismissed ? "dismissed" : state ? "resolved" : "closed",
-      );
+      closeAttentionToast(activeEventId);
       return;
     }
 
     const nextEventId = attentionEventId(state);
     if (activeEventId && activeEventId !== nextEventId) {
-      finishAttentionHistory(activeEventId, "resolved");
+      closeAttentionToast(activeEventId);
     }
     activeAttentionEventByPaneRef.current.set(paneId, nextEventId);
     if (seenAttentionEventsRef.current.has(nextEventId)) return;
@@ -1405,9 +1387,6 @@ export function App() {
       if (oldest === undefined) break;
       seenAttentionEventsRef.current.delete(oldest);
     }
-    setAttentionHistory((items) =>
-      [{ ...item, id: nextEventId, outcome: "active" as const }, ...items].slice(0, 100),
-    );
     if (state.attentionLevel >= 3 && (state.status !== "waiting_input" || claimWaitToast(paneId))) {
       setAttentionToasts((items) => {
         const next = [
@@ -1954,20 +1933,13 @@ export function App() {
     }
     const dismiss = window.desktop?.dismissTerminalAttention;
     if (!dismiss) return;
-    pendingAttentionDismissalsRef.current.add(item.paneId);
-    void dismiss(item.sessionId).catch(() => {
-      pendingAttentionDismissalsRef.current.delete(item.paneId);
-    });
+    void dismiss(item.sessionId).catch(() => {});
   };
-
-  const closeAttentionToast = (id: string) =>
-    setAttentionToasts((items) => items.filter((item) => item.id !== id));
 
   const sidebarContent = ui.sidebarOpen ? (
     <Sidebar
       workspaces={workspaces}
       attentionItems={attentionItems}
-      attentionHistory={attentionHistory.filter((item) => item.outcome !== "active")}
       agentStatusByTabId={agentStatusByTabId}
       agentsByTabId={agentsByTabId}
       agentStatesByTabId={agentStatesByTabId}
@@ -2000,7 +1972,6 @@ export function App() {
           ),
         );
       }}
-      onSelectAttention={selectAttention}
       onOpenSettings={() => ui.setSettingsOpen(true)}
     />
   ) : undefined;

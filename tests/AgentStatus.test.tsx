@@ -84,7 +84,6 @@ describe("agent status icons in the Sidebar", () => {
       <Sidebar
         workspaces={workspaces}
         attentionItems={[]}
-        attentionHistory={[]}
         agentStatusByTabId={{
           "tab-1": state({
             sessionId: "session-1",
@@ -98,7 +97,6 @@ describe("agent status icons in the Sidebar", () => {
         onNewSpace={() => {}}
         onSelectWorkspace={() => {}}
         onSelectTab={() => {}}
-        onSelectAttention={() => {}}
         onOpenSettings={() => {}}
       />,
     );
@@ -120,13 +118,11 @@ describe("agent status icons in the Sidebar", () => {
       <Sidebar
         workspaces={workspaces}
         attentionItems={[]}
-        attentionHistory={[]}
         activeWorkspaceId="workspace-1"
         onOpenWorkspace={() => {}}
         onNewSpace={() => {}}
         onSelectWorkspace={() => {}}
         onSelectTab={() => {}}
-        onSelectAttention={() => {}}
         onOpenSettings={() => {}}
       />,
     );

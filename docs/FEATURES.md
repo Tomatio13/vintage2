@@ -10,7 +10,7 @@ Screenshots show the current Electron development build using a sample workspace
 
 The VINTAGE window is organized into three work areas:
 
-- **Sidebar**: Workspace and Space navigation, with Attention counts on workspace rows and Attention history below Projects.
+- **Sidebar**: Workspace and Space navigation, with Attention counts on workspace rows.
 - **Center**: Space tabs and terminal panes. Split a Space horizontally or vertically to work in multiple shells at once.
 - **Right pane**: Switch between Files, Review, Notes, Board, Monitor, Sessions, and Browser without replacing the active terminal layout.
 
@@ -370,7 +370,7 @@ While Monitor and the app window are visible, VINTAGE re-runs `codexbar dashboar
 
 ## Attention monitoring
 
-Choose a monitoring mode from the menu at the top of each terminal. Workspace rows show how many terminals need attention. Expand **Attention history** below Projects to see resolved or dismissed alerts. Open the terminal from a toast, history entry, or desktop notification.
+Choose a monitoring mode from the menu at the top of each terminal. Workspace rows show how many terminals need attention. Open the terminal from a toast or desktop notification.
 
 | Mode            | Behavior                                                                                                                                                                                                                                                                                                                                                                               |
 | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

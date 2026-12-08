@@ -251,14 +251,12 @@ describe("ACP settings and workspace state persistence", () => {
       <Sidebar
         workspaces={[]}
         attentionItems={[]}
-        attentionHistory={[]}
         activeWorkspaceId={null}
         onOpenWorkspace={() => {}}
         onNewSpace={onNewSpace}
         onNewAcp={onNewAcp}
         onSelectWorkspace={() => {}}
         onSelectTab={() => {}}
-        onSelectAttention={() => {}}
         onOpenSettings={() => {}}
       />,
     );

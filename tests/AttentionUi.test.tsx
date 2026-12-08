@@ -2,11 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { AttentionToast } from "../src/renderer/components/AttentionToast.js";
-import {
-  Sidebar,
-  type SidebarAttentionHistoryItem,
-  type SidebarAttentionItem,
-} from "../src/renderer/components/Sidebar.js";
+import { Sidebar, type SidebarAttentionItem } from "../src/renderer/components/Sidebar.js";
 
 const attentionItem = (
   paneId: string,
@@ -28,28 +24,21 @@ const attentionItem = (
   lastActivityAt: Date.now(),
 });
 
-function renderSidebar(
-  attentionItems: SidebarAttentionItem[],
-  history: SidebarAttentionHistoryItem[],
-) {
-  const onSelectAttention = vi.fn();
+function renderSidebar(attentionItems: SidebarAttentionItem[]) {
   render(
     <Sidebar
       workspaces={[
         { id: "workspace-1", name: "workspace", kind: "project", tabs: [], activeTabId: "" },
       ]}
       attentionItems={attentionItems}
-      attentionHistory={history}
       activeWorkspaceId={null}
       onOpenWorkspace={() => {}}
       onNewSpace={() => {}}
       onSelectWorkspace={() => {}}
       onSelectTab={() => {}}
-      onSelectAttention={onSelectAttention}
       onOpenSettings={() => {}}
     />,
   );
-  return onSelectAttention;
 }
 
 describe("Attention UI", () => {
@@ -76,13 +65,11 @@ describe("Attention UI", () => {
     const props = {
       workspaces: [home, project],
       attentionItems: [],
-      attentionHistory: [],
       onOpenWorkspace: () => {},
       onNewSpace: () => {},
       onSelectWorkspace,
       onRemoveWorkspace,
       onSelectTab: () => {},
-      onSelectAttention: () => {},
       onOpenSettings: () => {},
     };
     const { rerender } = render(<Sidebar {...props} activeWorkspaceId="home" />);
@@ -135,13 +122,11 @@ describe("Attention UI", () => {
       <Sidebar
         workspaces={[workspace]}
         attentionItems={[]}
-        attentionHistory={[]}
         activeWorkspaceId={workspace.id}
         onOpenWorkspace={() => {}}
         onNewSpace={() => {}}
         onSelectWorkspace={() => {}}
         onSelectTab={() => {}}
-        onSelectAttention={() => {}}
         onOpenSettings={() => {}}
       />,
     );
@@ -162,44 +147,10 @@ describe("Attention UI", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows active attention in the project row and keeps history below Projects", () => {
-    const history: SidebarAttentionHistoryItem = {
-      ...attentionItem("history", 4),
-      id: "history-1",
-      outcome: "resolved",
-    };
-    renderSidebar([attentionItem("live", 3)], [history]);
-
+  it("shows active attention in the project row", () => {
+    renderSidebar([attentionItem("live", 3)]);
     expect(screen.getByLabelText("1 items need attention")).toBeInTheDocument();
     expect(screen.queryByText("Attention", { exact: true })).not.toBeInTheDocument();
-    const summary = screen.getByText("Attention history · 1");
-    const project = screen.getByText("workspace", { exact: true });
-    expect(
-      project.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    fireEvent.click(summary);
-    expect(
-      screen.getByRole("button", { name: "CRITICAL Terminal history: Failed (resolved)" }),
-    ).toHaveTextContent("resolved · JEV · 92% confidence");
-  });
-
-  it("supports arrow-key navigation and selection in attention history", () => {
-    const history: SidebarAttentionHistoryItem[] = [
-      { ...attentionItem("first", 3), id: "first", outcome: "resolved" },
-      { ...attentionItem("second", 4), id: "second", outcome: "dismissed" },
-    ];
-    const onSelectAttention = renderSidebar([], history);
-    fireEvent.click(screen.getByText("Attention history · 2"));
-    const first = screen.getByRole("button", { name: "HIGH Terminal first: Failed (resolved)" });
-    const second = screen.getByRole("button", {
-      name: "CRITICAL Terminal second: Failed (dismissed)",
-    });
-
-    first.focus();
-    fireEvent.keyDown(first, { key: "ArrowDown" });
-    expect(second).toHaveFocus();
-    fireEvent.click(second);
-    expect(onSelectAttention).toHaveBeenCalledWith(history[1]);
   });
 
   it("keeps critical attention persistent, prominent, and actionable", () => {
