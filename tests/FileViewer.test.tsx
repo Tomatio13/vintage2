@@ -59,6 +59,36 @@ describe("FileViewer", () => {
     ).toBe(content);
   });
 
+  it("finds rendered Markdown text via the preview keyboard shortcut", async () => {
+    window.desktop = {
+      readWorkspaceFile: vi.fn().mockResolvedValue({
+        path: "docs/notes.md",
+        content: "# Find **this**\n\nFind [this](hidden.md).",
+        truncated: false,
+      }),
+    } as unknown as DesktopBridge;
+    render(<FileViewer workspaceId="workspace" path="docs/notes.md" />);
+    await screen.findByRole("heading", { name: "Find this" });
+
+    const preview = screen.getByTestId("file-viewer-scroll");
+    expect(document.activeElement).toContainElement(preview);
+    fireEvent.keyDown(document.activeElement!, { key: "f", ctrlKey: true });
+    const search = screen.getByRole("textbox", { name: "Find in file" });
+    expect(search).toHaveFocus();
+    fireEvent.change(search, { target: { value: "Find this" } });
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+    fireEvent.keyDown(search, { key: "Enter", shiftKey: true });
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "hidden.md" } });
+    expect(screen.getByText("0 / 0")).toBeInTheDocument();
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(search).not.toBeInTheDocument();
+    expect(document.activeElement).toContainElement(preview);
+    expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("renders Markdown headings with slug ids for anchors", async () => {
     window.desktop = {
       readWorkspaceFile: vi.fn().mockResolvedValue({

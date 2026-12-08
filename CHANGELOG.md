@@ -1,5 +1,15 @@
 # VINTAGE Changelog
 
+## [0.2.58] - 2026-12-08
+
+### Improved
+
+- Press Enter on a focused file in the Files sidebar to open it.
+- Use Ctrl+F (Command+F on macOS) immediately after opening a Markdown preview, source file, JSON file, or CSV file from Files.
+- Keep the active search match in view in long paragraphs and wide Markdown code blocks.
+
+**Full Changelog:** [v0.2.57...v0.2.58](https://github.com/Tomatio13/vintage2/compare/v0.2.57...v0.2.58)
+
 ## [0.2.57] - 2026-12-06
 
 ### Added

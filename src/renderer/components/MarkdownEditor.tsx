@@ -26,6 +26,7 @@ export function MarkdownEditor({
   workspaceId,
   path,
   visible = true,
+  active = true,
   onOpenFile,
   targetLine,
   onCreateCard,
@@ -35,6 +36,7 @@ export function MarkdownEditor({
   onCreateCard?: ((text: string) => void) | undefined;
   targetLine?: number | undefined;
   visible?: boolean;
+  active?: boolean;
   onOpenFile?: ((path: string) => void) | undefined;
 }) {
   const key = `vintage:markdown:${workspaceId}:${path ?? ":scratchpad"}`;
@@ -48,6 +50,11 @@ export function MarkdownEditor({
   const zoomRoot = useDocumentWheelZoom(setZoom);
   const [searchOpen, setSearchOpen] = useState(false);
   const previewRoot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (visible && active && preview && !searchOpen) {
+      zoomRoot.current?.focus({ preventScroll: true });
+    }
+  }, [visible, active, preview, searchOpen, zoomRoot]);
   const [position, setPosition] = useState({ line: 1, column: 1 });
   const [goToOpen, setGoToOpen] = useState(false);
   const [requestedLine, setRequestedLine] = useState("1");
@@ -227,6 +234,7 @@ export function MarkdownEditor({
   return (
     <section
       ref={zoomRoot}
+      tabIndex={preview ? -1 : undefined}
       className="flex h-full min-h-0 flex-col bg-panel"
       onKeyDown={(event) => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "g") {
@@ -451,6 +459,8 @@ export function MarkdownEditor({
       {draft ? (
         preview ? (
           <div
+            tabIndex={0}
+            aria-label="Markdown preview"
             data-testid="file-viewer-scroll"
             className="min-h-0 flex-1 overflow-x-auto overflow-y-scroll p-4"
           >

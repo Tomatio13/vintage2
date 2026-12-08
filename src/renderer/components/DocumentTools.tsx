@@ -56,6 +56,37 @@ export function findMatches(content: string, query: string): { start: number; en
   }));
 }
 
+function scrollMatchIntoView(range: Range, boundary: Element) {
+  for (
+    let element = range.startContainer.parentElement;
+    element && boundary.contains(element);
+    element = element.parentElement
+  ) {
+    if (element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)
+      continue;
+
+    const { overflowX, overflowY } = getComputedStyle(element);
+    const match = range.getClientRects()[0];
+    if (!match) return;
+    const bounds = element.getBoundingClientRect();
+    const zoom = element.currentCSSZoom || 1;
+    const left = bounds.left + element.clientLeft * zoom;
+    const top = bounds.top + element.clientTop * zoom;
+    const right = left + element.clientWidth * zoom;
+    const bottom = top + element.clientHeight * zoom;
+    const inset = 4 * zoom;
+    const x =
+      match.left < left + inset
+        ? match.left - left - inset
+        : Math.max(0, match.right - right + inset);
+    const y =
+      match.top < top || match.bottom > bottom ? (match.top + match.bottom - top - bottom) / 2 : 0;
+
+    if ((overflowX === "auto" || overflowX === "scroll") && x) element.scrollLeft += x / zoom;
+    if ((overflowY === "auto" || overflowY === "scroll") && y) element.scrollTop += y / zoom;
+  }
+}
+
 /** Search the rendered document, or select exact source offsets in an editor. */
 export function DocumentSearch({
   root,
@@ -205,13 +236,14 @@ export function DocumentSearch({
         open ? (matches.current[index]?.start ?? null) : null,
       );
     const range = open ? ranges.current[index] : undefined;
-    range?.startContainer.parentElement?.scrollIntoView?.({ block: "center", inline: "nearest" });
+    if (range && root.current?.parentElement)
+      scrollMatchIntoView(range, root.current.parentElement);
     if (typeof Highlight !== "undefined" && CSS.highlights)
       CSS.highlights.set(`${name}-active`, new Highlight(...(range ? [range] : [])));
     return () => {
       if (typeof CSS !== "undefined") CSS.highlights?.delete(`${name}-active`);
     };
-  }, [open, index, count, query, content, revision, editor, name, sourceMode, searchContent]);
+  }, [open, index, count, query, content, revision, editor, root, name, sourceMode, searchContent]);
 
   if (!open) return null;
   const replace = (all: boolean) => {

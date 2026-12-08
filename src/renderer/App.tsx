@@ -454,6 +454,7 @@ function PaneView({
         />
       ) : (
         <FileViewer
+          active={active}
           visible={visible}
           workspaceId={workspaceId}
           path={pane.path}

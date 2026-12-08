@@ -306,7 +306,7 @@ describe("SidePane files", () => {
     expect(listWorkspaceFiles).toHaveBeenLastCalledWith("home", ".config");
   });
 
-  it("opens a file in the central pane only after a double click", async () => {
+  it("opens a file in the central pane on Enter or double click", async () => {
     const onOpenFile = vi.fn();
     window.desktop = {
       listWorkspaceFiles: vi
@@ -318,8 +318,10 @@ describe("SidePane files", () => {
     const file = await screen.findByRole("button", { name: "notes.md" });
     fireEvent.click(file);
     expect(onOpenFile).not.toHaveBeenCalled();
+    fireEvent.keyDown(file, { key: "Enter" });
+    expect(onOpenFile).toHaveBeenCalledExactlyOnceWith("docs/notes.md");
     fireEvent.doubleClick(file);
-    await waitFor(() => expect(onOpenFile).toHaveBeenCalledWith("docs/notes.md"));
+    expect(onOpenFile).toHaveBeenCalledTimes(2);
   });
 
   it("hides the Usage tab unless the usage panel is enabled", () => {

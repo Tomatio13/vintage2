@@ -183,6 +183,8 @@ Text previews are limited to 1 MB and the first 10,000 lines. Image previews are
 
 Files and Review automatically refresh every three seconds after the previous load finishes while their tab is visible in the side pane. Expanded folders and the selected diff are preserved. Periodic refresh stops when the side pane is closed or another tab is selected. Manual refresh remains available.
 
+Press Enter on a focused file in the Files list to open it. After opening a Markdown preview, source file, JSON file, or CSV file, press `Ctrl+F` (`⌘F` on macOS) to search immediately. The viewer scrolls the active match into view.
+
 Documents opened from Files also check for file changes every three seconds while their pane is visible and reload when changed. Markdown updates automatically only in Preview mode. Changes made while hidden are loaded when the pane is shown again. Manual Reload remains available.
 
 Document zoom buttons or Ctrl + mouse wheel over text/source previews and Markdown preview/edit adjust the display from 50% to 300%; click the percentage to reset to 100%. Images retain their existing fit and zoom controls. In searchable text views, use Find in file or `Ctrl+F` (`⌘F` on macOS); matches are highlighted, the counter shows your position, and buttons or `Enter` / `Shift+Enter` move between matches. `Escape` closes search. Search is literal and case-insensitive, within the displayed preview limits. Markdown Preview supports search only; Edit also offers Replace and Replace all, which update the draft until you Save.

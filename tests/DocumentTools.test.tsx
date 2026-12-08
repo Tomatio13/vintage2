@@ -122,7 +122,8 @@ describe("Document tools", () => {
     const save = bridge('const value = "hello";\nconst other = "HELLO";');
     render(<FileViewer workspaceId="tools" path="code.ts" />);
     await screen.findByText("value");
-    fireEvent.keyDown(screen.getByTestId("file-viewer-scroll"), { key: "f", ctrlKey: true });
+    expect(document.activeElement).toContainElement(screen.getByTestId("file-viewer-scroll"));
+    fireEvent.keyDown(document.activeElement!, { key: "f", ctrlKey: true });
     fireEvent.change(screen.getByRole("textbox", { name: "Find in file" }), {
       target: { value: '= "hello"' },
     });

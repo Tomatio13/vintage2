@@ -29,12 +29,14 @@ import {
 import { getFilePreviewKind, getFilePreviewLabel } from "../lib/filePreview.js";
 
 export function FileViewer({
+  active = true,
   visible = true,
   workspaceId,
   path,
   targetLine,
   onOpenFile,
 }: {
+  active?: boolean;
   visible?: boolean;
   workspaceId: string;
   path: string;
@@ -170,6 +172,11 @@ export function FileViewer({
     kind === "json" ||
     kind === "csv" ||
     (view === "source" && (kind === "markdown" || kind === "html"));
+  useEffect(() => {
+    if (visible && active && supportsSearch && kind !== "markdown") {
+      zoomRoot.current?.focus({ preventScroll: true });
+    }
+  }, [visible, active, supportsSearch, kind, identity, zoomRoot]);
   const sourceSearch =
     kind === "code" ||
     kind === "json" ||
@@ -205,6 +212,7 @@ export function FileViewer({
         workspaceId={workspaceId}
         path={path}
         visible={visible}
+        active={active}
         onOpenFile={onOpenFile}
         targetLine={targetLine}
       />
@@ -213,6 +221,7 @@ export function FileViewer({
   return (
     <section
       ref={zoomRoot}
+      tabIndex={supportsSearch ? -1 : undefined}
       className="flex h-full min-h-0 min-w-0 flex-col bg-panel"
       onKeyDown={(event) => {
         if (supportsSearch && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
@@ -336,7 +345,10 @@ export function FileViewer({
             : undefined
         }
         open={searchOpen && supportsSearch}
-        onClose={() => setSearchOpen(false)}
+        onClose={() => {
+          setSearchOpen(false);
+          zoomRoot.current?.focus({ preventScroll: true });
+        }}
         canReplace={Boolean(
           file && !file.truncated && !replacing && (kind === "code" || view === "source"),
         )}
@@ -360,6 +372,8 @@ export function FileViewer({
         }}
       />
       <div
+        tabIndex={supportsSearch ? 0 : undefined}
+        aria-label={supportsSearch ? "File contents" : undefined}
         data-testid="file-viewer-scroll"
         className="file-viewer-content flex min-h-0 flex-1 flex-col overflow-x-auto overflow-y-scroll p-4"
       >

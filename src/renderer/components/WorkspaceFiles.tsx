@@ -252,6 +252,17 @@ export const WorkspaceFiles = memo(function WorkspaceFiles({
                         event.stopPropagation();
                         onContextMenu(event, entry);
                       }}
+                      onKeyDown={(event) => {
+                        if (
+                          entry.kind === "file" &&
+                          event.key === "Enter" &&
+                          !event.repeat &&
+                          !event.nativeEvent.isComposing
+                        ) {
+                          event.preventDefault();
+                          onSelect(entry.path);
+                        }
+                      }}
                       onDoubleClick={() => {
                         if (entry.kind === "file") onSelect(entry.path);
                       }}
